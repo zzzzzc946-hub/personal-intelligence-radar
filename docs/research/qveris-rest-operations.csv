@@ -1,0 +1,20 @@
+method,path,operation_id,summary
+GET,/auth/account/settlement-history,get_account_settlement_history_api_v1_auth_account_settlement_history_get,Get Account Settlement History
+GET,/auth/credits,get_current_user_credits_api_v1_auth_credits_get,Get Current User Credits
+GET,/auth/credits/ledger,get_credits_ledger_api_v1_auth_credits_ledger_get,Query credits ledger
+GET,/auth/credits/ledger-readiness,get_credits_ledger_readiness_api_v1_auth_credits_ledger_readiness_get,Get Credits Ledger Readiness
+GET,/auth/credits/ledger/export,export_credits_ledger_api_v1_auth_credits_ledger_export_get,Export Credits Ledger
+GET,/auth/credits/ledger/{entry_id},get_credits_ledger_entry_api_v1_auth_credits_ledger__entry_id__get,Get Credits Ledger Entry
+GET,/auth/usage/credits-spent,get_usage_credits_spent_api_v1_auth_usage_credits_spent_get,Get Usage Credits Spent
+GET,/auth/usage/history/v2,get_usage_history_v2_api_v1_auth_usage_history_v2_get,Query usage audit history
+GET,/auth/usage/history/v2/export,export_usage_history_v2_api_v1_auth_usage_history_v2_export_get,Export Usage History V2
+GET,/auth/usage/history/v2/summary,get_usage_history_v2_summary_api_v1_auth_usage_history_v2_summary_get,Get Usage History V2 Summary
+GET,/auth/usage/history/v2/{event_id},get_usage_history_v2_entry_api_v1_auth_usage_history_v2__event_id__get,Get Usage History V2 Entry
+POST,/auth/verify-token,verify_token_api_v1_auth_verify_token_post,Verify Token
+GET,/credits,get_current_user_credits_api_v1_credits_get,Get Current User Credits
+GET,/meta,api_metadata_api_v1_meta_get,Api Metadata
+GET,/providers,get_providers_api_v1_providers_get,Get Providers
+GET,/providers/categories,get_provider_categories_api_v1_providers_categories_get,Get Provider Categories
+POST,/search,search_api_v1_search_post,Discover capabilities
+POST,/tools/by-ids,get_tools_by_ids_api_v1_tools_by_ids_post,Inspect capabilities by id
+POST,/tools/execute,execute_api_v1_tools_execute_post,Call a capability

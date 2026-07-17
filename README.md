@@ -1,0 +1,50 @@
+# Personal Intelligence Radar
+
+中文名：个人全网情报与灵感雷达
+
+Personal Intelligence Radar 是一个本地优先、来源可追溯、成本可控制的全网情报发现系统。它把人工配置、只读个人知识库、实时热点、内容平台数据和历史反馈组合成多个独立 Workspace 的长期情报工作台。
+
+## 当前阶段
+
+项目处于 `Phase 0: 外部能力与架构验证`。当前只建立设计、能力清单、许可证边界和验证计划，不宣称任何业务功能已经实现。
+
+详见：
+
+- [CURRENT_STATE.md](CURRENT_STATE.md)
+- [NEXT_STEPS.md](NEXT_STEPS.md)
+- [产品章程](docs/product-charter.md)
+- [系统架构](docs/architecture.md)
+- [能力矩阵](docs/capability-matrix.md)
+- [Phase 0 验证计划](docs/phase-0-validation-plan.md)
+- [许可证与外部服务](docs/licenses-and-services.md)
+- [路线图](docs/roadmap.md)
+- [工作流与窗口分工](docs/workstreams.md)
+
+## 核心原则
+
+- 能力并集、结果去重、来源可追溯。
+- 知识库默认只读，不自动修改原始 Markdown。
+- Provider 私有字段不进入核心业务合同。
+- 外部调用先估价、再执行、后对账。
+- 每个阶段保持可运行、可恢复、可回滚。
+- 不伪造成功数据，不隐藏部分失败。
+
+## 目标技术栈
+
+- Frontend: React + TypeScript
+- Backend: Python 3.12 + FastAPI
+- Database: SQLite + WAL + Alembic
+- Search: SQLite FTS5
+- Packaging: Docker Compose 和 Windows 本地启动脚本
+- Future option: Tauri desktop shell
+
+## 开源与许可证
+
+核心仓库采用 Apache License 2.0。TrendRadar 以 GPL-3.0 独立 Sidecar 方式运行，不复制进核心源码。所有第三方组件和外部服务边界记录在 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+
+## 安全边界
+
+- 默认只监听 `127.0.0.1`。
+- API Key 只保存在本地环境变量或密钥存储中。
+- `.env`、真实知识库内容、真实 RawPayload 和本机私有路径不得提交到公开仓库。
+- 云端 AI 默认可关闭，发送内容必须最小化。

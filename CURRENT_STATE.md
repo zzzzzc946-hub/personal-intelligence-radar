@@ -1,0 +1,61 @@
+# Current State
+
+Last updated: 2026-07-17
+
+## Status
+
+`Phase 0 design baseline awaiting user review`
+
+No production application code exists yet. No external paid calls, purchases, cloud resources, or API credits have been created by this project.
+
+## Completed
+
+- Confirmed this directory is an independent empty Git repository.
+- Confirmed the project will be published as open source on the user's GitHub account.
+- Selected a modular-monolith architecture with Provider adapters and GPL Sidecar isolation.
+- Selected bounded-capability workstreams instead of provider silos or technical-layer silos.
+- Inspected pinned snapshots of TrendRadar, TikHub SDK, QVeris Agent Toolkit, and NewsNow.
+- Generated complete machine-readable endpoint/tool inventories under `docs/research/`.
+- Defined the Phase 0 validation order and V0.1 minimum complete loop.
+
+## Local Environment
+
+Observed on 2026-07-17:
+
+| Tool | Observed |
+|---|---|
+| macOS | 26.5.1, arm64 |
+| Python | 3.9.6 |
+| Node.js | 24.16.0 |
+| npm | 11.13.0 |
+| pnpm | 11.9.0 |
+| uv | 0.11.19 |
+| Git | 2.54.0 |
+| SQLite | 3.51.0 |
+| Docker | Not installed |
+| Ruff | Not installed globally |
+
+The project will use an isolated Python 3.12 environment managed by `uv`; it will not depend on the system Python. Docker installation is a Phase 0 prerequisite for the recommended TrendRadar Sidecar validation.
+
+## Reference Snapshots
+
+| Project | Commit | Key observation |
+|---|---|---|
+| TrendRadar | `8ee26026ba6c11dec41a95fb3895a7162876caa1` | v6.10.0, GPL-3.0, Python >=3.12, HTTP MCP and SQLite output |
+| TikHub Python SDK | `2d92927332e1ff0fdc2d05b46381218a0f5a3511` | OpenAPI V5.3.2; generated inventory contains 1010 unique operations |
+| QVeris Agent Toolkit | `a042999d5d4babb800e47249266c93447882afea` | MIT toolkit; Discover, Inspect, Call, usage audit, and credits ledger |
+| NewsNow | `2173126f804bec0201769f59d933add6c4632d17` | MIT, self-hostable source used by TrendRadar |
+
+## Known Issues And Risks
+
+- Docker is not installed.
+- TikHub requires a user account, verified email, API Key, and potentially paid balance.
+- QVeris requires an API Key; Call may consume credits.
+- TikHub's repository `LICENSE` says Apache-2.0 while `pyproject.toml` metadata says MIT. Treat code reuse as license-review-required; prefer consuming the published SDK without copying source.
+- TikHub's pinned OpenAPI contains one operation whose `tags` array repeats the same tag. Inventory generation must deduplicate tags per operation.
+- TrendRadar's MCP is a useful interface, but its long-term compatibility must be contract-tested before adoption.
+- No live Provider validation has been performed.
+
+## Test State
+
+Documentation and generated inventories only. Application tests do not exist yet.

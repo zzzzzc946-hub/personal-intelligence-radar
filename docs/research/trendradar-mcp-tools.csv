@@ -1,0 +1,28 @@
+tool_name,summary
+resolve_date_range,【推荐优先调用】将自然语言日期表达式解析为标准日期范围
+get_latest_news,获取最新一批爬取的新闻数据，快速了解当前热点
+get_trending_topics,获取热点话题统计
+get_latest_rss,获取最新的 RSS 订阅数据（支持多日查询）
+search_rss,搜索 RSS 数据
+get_rss_feeds_status,获取 RSS 源状态信息
+get_news_by_date,获取指定日期的新闻数据，用于历史数据分析和对比
+analyze_topic_trend,统一话题趋势分析工具 - 整合多种趋势分析模式
+analyze_data_insights,统一数据洞察分析工具 - 整合多种数据分析模式
+analyze_sentiment,分析新闻的情感倾向和热度趋势
+find_related_news,查找与指定新闻标题相关的其他新闻（支持当天和历史数据）
+generate_summary_report,每日/每周摘要生成器 - 自动生成热点摘要报告
+aggregate_news,跨平台新闻聚合 - 对相似新闻进行去重合并
+compare_periods,时期对比分析 - 比较两个时间段的新闻数据
+search_news,统一搜索接口，支持多种搜索模式，可同时搜索热榜和RSS
+get_current_config,获取当前系统配置
+get_system_status,获取系统运行状态和健康检查信息
+check_version,检查版本更新（同时检查 TrendRadar 和 MCP Server）
+trigger_crawl,手动触发一次爬取任务（可选持久化）
+sync_from_remote,从远程存储拉取数据到本地
+get_storage_status,获取存储配置和状态
+list_available_dates,列出本地/远程可用的日期范围
+read_article,读取指定 URL 的文章内容，返回 LLM 友好的 Markdown 格式
+read_articles_batch,批量读取多篇文章内容（最多 5 篇，间隔 5 秒）
+get_channel_format_guide,获取通知渠道的格式化策略指南
+get_notification_channels,获取所有已配置的通知渠道及其状态
+send_notification,向已配置的通知渠道发送消息
