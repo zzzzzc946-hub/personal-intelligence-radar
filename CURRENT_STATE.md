@@ -4,7 +4,7 @@ Last updated: 2026-07-18
 
 ## Status
 
-`Phase 0 Wave 1 core platform merged; Wave 2 plans frozen`
+`Phase 0 Workstream 02 merged; Workstream 03 is next`
 
 A runnable local backend baseline now exists. No external paid calls, purchases,
 cloud resources, or API credits have been created by this project.
@@ -21,8 +21,8 @@ cloud resources, or API credits have been created by this project.
 - Received written approval for the project design baseline.
 - Added the Phase 0 program plan and the detailed Wave 1 Core Platform plan.
 - Created isolated Codex worktree tasks `01` through `08` from plan commit `99c7864`.
-- Merged workstream `01`; workstreams `02` through `08` remain isolated at
-  their dedicated plan and dependency gates.
+- Merged workstreams `01` and `02`; workstream `03` is the next migration
+  owner, while `04` through `08` remain at their dedicated dependency gates.
 - Accepted ADR 0003: canonical contract datetimes require UTC offset zero; Provider adapters perform source-time conversion before contract construction.
 - Accepted ADR 0004: shared SQLite status columns persist lowercase string values and require real persistence round-trip contract tests.
 - Accepted ADR 0005: Alembic revision IDs, file names, stored version values, and downstream migration references must match exactly.
@@ -115,6 +115,32 @@ cloud resources, or API credits have been created by this project.
   `02`, `03`, `05`, and `07` are frozen under the single migration sequence in
   ADR 0009; no Wave 2 feature implementation has started.
 
+### Workstream 02
+
+- Workstream `02` final feature HEAD:
+  `c5c98735f25136a159e789959cfeb7d677ee3fd3`.
+- Task commits:
+  `40adc0a7abfb09cb4400855c30b95514333e3515`,
+  `d339cc058d26a8038b0263b0688a17373022ece9`,
+  `24aa2eb2c00f6bf3a7894c79d280eb45ede38423`, and
+  `81b4cf4438bf59a2fa82027b5e68189287fe6ba8`.
+- Final review correction:
+  `c5c98735f25136a159e789959cfeb7d677ee3fd3`, adding single-file Markdown
+  sources and removing missing/unreadable documents from FTS results while
+  retaining their historical document and chunk rows.
+- Workstream `02` was merged locally into `main` with merge commit
+  `ac41781269a2eb86fc36516d1d97c2562a1db2c1`.
+- The merged module provides read-only Markdown scanning, SHA-256 incremental
+  synchronization, deterministic chunking, SQLite FTS5 search, source-bound
+  ProjectProfile drafts, explicit confirmation, and observable local API
+  routes.
+- Post-merge verification on 2026-07-18: `38 passed` with warnings treated as
+  errors; Ruff check/format, mypy, and `uv lock --check` passed; Alembic
+  reported `0002_knowledge_profile (head)` and no new upgrade operations.
+- Workstream `02` final review found no Critical or Important issues. Source
+  Markdown has no write, move, rename, or delete path, and no external or paid
+  call was performed.
+
 ## Local Environment
 
 Observed on 2026-07-17:
@@ -158,7 +184,7 @@ The project will use an isolated Python 3.12 environment managed by `uv`; it wil
 
 ## Test State
 
-The current `main` backend baseline has `21 passed`, 99% coverage, clean Ruff
-check/format, clean mypy, Alembic revision `0001_shared_core (head)`, and a
-verified HTTP 200 health response. Wave 2 plans are documentation only and have
-not changed runtime behavior.
+The current `main` backend baseline has `38 passed`, clean Ruff check/format,
+clean mypy, a valid lockfile, Alembic revision
+`0002_knowledge_profile (head)`, and no migration drift. Workstream `03` must
+create `0003_public_trends` from this merged revision.

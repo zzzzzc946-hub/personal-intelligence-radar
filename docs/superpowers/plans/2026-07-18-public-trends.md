@@ -10,7 +10,7 @@
 
 ## Global Constraints
 
-- Starting `main` baseline: `d29f8f6`.
+- Starting `main` baseline: `ac41781269a2eb86fc36516d1d97c2562a1db2c1`.
 - Do not copy, import, vendor, or modify TrendRadar source in the core repository.
 - No live external call is allowed in tests; use fixture responses and transport fakes.
 - All timestamps entering candidates use UTC offset zero.

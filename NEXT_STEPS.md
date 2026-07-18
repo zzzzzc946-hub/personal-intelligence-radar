@@ -4,9 +4,9 @@ Last updated: 2026-07-18
 
 ## Immediate Gate
 
-1. Synchronize the dedicated `02` worktree from the current `main` baseline and execute its committed plan.
-2. Merge Wave 2 migrations in strict order: `02` → `03` → `05` → `07`.
-3. Allow non-migration feature preparation in `03`, `05`, and `07`, but create each migration only after its predecessor is on `main`.
+1. Synchronize the dedicated `03` worktree from `main@ac41781` and execute the committed Public Trends plan.
+2. Create `0003_public_trends` with `down_revision="0002_knowledge_profile"`; do not create a second Alembic head.
+3. Keep migration workstreams `05` and `07` gated until their immediate predecessor is merged.
 4. Keep workstreams `04`, `06`, and `08` at their dependency gates.
 5. Use the merged OpenAPI and persistence contracts as the only Wave 2 integration boundary.
 
