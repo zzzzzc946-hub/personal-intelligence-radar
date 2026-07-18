@@ -10,14 +10,20 @@
 
 ## Global Constraints
 
-- Starting `main` baseline: `d29f8f6`.
-- Work only in `backend/src/pir/knowledge`, `backend/tests/knowledge`, and the knowledge migration/API files named in this plan.
+- Starting `main` baseline: `2045f8354590dcfa19319c47e23ad5a46a304d2b`.
+- Work only in `backend/src/pir/knowledge`, `backend/tests/knowledge`, and the knowledge migration/API files named in this plan, plus the approved shared migration registration exception below.
 - Read-only source behavior is mandatory; no write-back, rename, move, or delete operation is allowed.
 - Store UTC timestamps with `UtcDatetime` at the service boundary.
 - Preserve source path, file hash, byte size, modification time, and sync result.
 - FTS5 is the required retrieval mode; embeddings are not part of this plan.
 - A ProjectProfile draft never changes retrieval rules until explicitly confirmed.
 - Migration slot: `0002_knowledge_profile`, directly after `0001_shared_core`.
+- Approved shared migration registration exception: modify
+  `backend/src/pir/db/models/__init__.py` only to register and export the four
+  workstream `02` ORM models, and modify `backend/migrations/env.py` only to
+  ignore the `knowledge_fts` virtual table and `knowledge_fts_` shadow tables
+  during Alembic autogenerate. No other shared model or migration behavior may
+  change.
 - Do not modify `CURRENT_STATE.md`, `NEXT_STEPS.md`, Core contracts, or another workstream's models.
 
 ---
@@ -29,6 +35,10 @@
 - Create: `backend/src/pir/knowledge/models.py`
 - Create: `backend/src/pir/knowledge/repository.py`
 - Create: `backend/migrations/versions/0002_knowledge_profile.py`
+- Modify, approved shared migration registration exception:
+  `backend/src/pir/db/models/__init__.py`
+- Modify, approved shared migration registration exception:
+  `backend/migrations/env.py`
 - Create: `backend/tests/knowledge/test_knowledge_migration.py`
 
 **Interfaces:**
