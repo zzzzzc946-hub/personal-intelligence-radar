@@ -18,11 +18,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             database_path = Path(resolved_settings.database_url.removeprefix("sqlite:///"))
             database_path.parent.mkdir(parents=True, exist_ok=True)
 
-        app.state.engine = build_engine(resolved_settings.database_url)
+        engine = build_engine(resolved_settings.database_url)
+        app.state.engine = engine
 
-        yield
-
-        app.state.engine.dispose()
+        try:
+            yield
+        finally:
+            engine.dispose()
 
     app = FastAPI(
         title="Personal Intelligence Radar API",
