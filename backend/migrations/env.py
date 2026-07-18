@@ -3,8 +3,8 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
-from pir.db.base import Base
 from pir.db import models  # noqa: F401
+from pir.db.base import Base
 
 config = context.config
 
