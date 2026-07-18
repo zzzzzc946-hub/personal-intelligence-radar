@@ -1,0 +1,36 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI
+
+from pir.api.routes.health import router as health_router
+from pir.core.settings import Settings, get_settings
+from pir.db.session import build_engine
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    resolved_settings = settings or get_settings()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        if resolved_settings.database_url.startswith("sqlite:///"):
+            database_path = Path(resolved_settings.database_url.removeprefix("sqlite:///"))
+            database_path.parent.mkdir(parents=True, exist_ok=True)
+
+        app.state.engine = build_engine(resolved_settings.database_url)
+
+        yield
+
+        app.state.engine.dispose()
+
+    app = FastAPI(
+        title="Personal Intelligence Radar API",
+        version="0.1.0",
+        lifespan=lifespan,
+    )
+    app.include_router(health_router, prefix="/api/v1")
+    return app
+
+
+app = create_app()

@@ -1,0 +1,10 @@
+from pir.core.settings import Settings
+from pir.main import create_app
+
+
+def test_openapi_has_stable_title_version_and_health_operation() -> None:
+    schema = create_app(Settings(_env_file=None)).openapi()
+
+    assert schema["info"]["title"] == "Personal Intelligence Radar API"
+    assert schema["info"]["version"] == "0.1.0"
+    assert schema["paths"]["/api/v1/health"]["get"]["operationId"] == "get_health"
