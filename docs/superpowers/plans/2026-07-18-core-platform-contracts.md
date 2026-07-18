@@ -1212,16 +1212,22 @@ git commit -m "feat: add initial database migration"
 
 ```python
 # backend/tests/integration/api/test_health.py
+import asyncio
 from pathlib import Path
+from unittest.mock import Mock
 
+import pytest
 from fastapi.testclient import TestClient
 
+import pir.main as main_module
 from pir.core.settings import Settings
-from pir.main import create_app
+from pir.db.session import build_engine
 
 
 def test_health_reports_application_and_database(tmp_path: Path) -> None:
-    app = create_app(Settings(database_url=f"sqlite:///{tmp_path / 'health.db'}", _env_file=None))
+    app = main_module.create_app(
+        Settings(database_url=f"sqlite:///{tmp_path / 'health.db'}", _env_file=None)
+    )
 
     with TestClient(app) as client:
         response = client.get("/api/v1/health")
@@ -1232,6 +1238,27 @@ def test_health_reports_application_and_database(tmp_path: Path) -> None:
         "application": "ok",
         "database": "ok",
     }
+
+
+def test_lifespan_disposes_engine_when_lifespan_context_raises(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    database_url = f"sqlite:///{tmp_path / 'exception.db'}"
+    engine = build_engine(database_url)
+    dispose = Mock(wraps=engine.dispose)
+    monkeypatch.setattr(engine, "dispose", dispose)
+    monkeypatch.setattr(main_module, "build_engine", lambda _: engine)
+    app = main_module.create_app(Settings(database_url=database_url, _env_file=None))
+
+    async def raise_inside_lifespan() -> None:
+        async with app.router.lifespan_context(app):
+            raise RuntimeError("lifespan body failed")
+
+    with pytest.raises(RuntimeError, match="lifespan body failed"):
+        asyncio.run(raise_inside_lifespan())
+
+    dispose.assert_called_once_with()
 ```
 
 ```python
@@ -1319,9 +1346,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if resolved.database_url.startswith("sqlite:///"):
             database_path = Path(resolved.database_url.removeprefix("sqlite:///"))
             database_path.parent.mkdir(parents=True, exist_ok=True)
-        app.state.engine = build_engine(resolved.database_url)
-        yield
-        app.state.engine.dispose()
+        engine = build_engine(resolved.database_url)
+        app.state.engine = engine
+        try:
+            yield
+        finally:
+            engine.dispose()
 
     app = FastAPI(
         title="Personal Intelligence Radar API",
@@ -1372,7 +1402,7 @@ uv run pytest \
   backend/tests/contract/test_openapi.py -q -W error
 ```
 
-Expected: `2 passed` with no warnings.
+Expected: `3 passed` with no warnings.
 
 - [ ] **Step 6: Commit**
 
