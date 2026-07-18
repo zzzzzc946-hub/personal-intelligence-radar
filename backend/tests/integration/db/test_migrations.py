@@ -6,7 +6,8 @@ from sqlalchemy import create_engine, inspect, text
 
 
 def test_initial_migration_round_trips_shared_schema(tmp_path: Path) -> None:
-    database_url = f"sqlite:///{tmp_path / 'migration.db'}"
+    database_path = tmp_path / "nested" / "migration.db"
+    database_url = f"sqlite:///{database_path}"
     config = Config("alembic.ini")
     config.set_main_option("sqlalchemy.url", database_url)
     engine = create_engine(database_url)

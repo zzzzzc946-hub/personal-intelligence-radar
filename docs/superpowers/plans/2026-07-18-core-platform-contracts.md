@@ -1085,6 +1085,7 @@ datefmt = %H:%M:%S
 ```python
 # backend/migrations/env.py
 from logging.config import fileConfig
+from pathlib import Path
 
 from alembic import context
 from sqlalchemy import engine_from_config, pool
@@ -1097,6 +1098,15 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 target_metadata = Base.metadata
+
+
+def ensure_sqlite_parent(database_url: str) -> None:
+    if not database_url.startswith("sqlite:///"):
+        return
+
+    database_path = Path(database_url.removeprefix("sqlite:///"))
+    if database_path.name != ":memory:":
+        database_path.parent.mkdir(parents=True, exist_ok=True)
 
 
 def run_migrations_offline() -> None:
@@ -1112,6 +1122,8 @@ def run_migrations_offline() -> None:
 
 
 def run_migrations_online() -> None:
+    database_url = config.get_main_option("sqlalchemy.url")
+    ensure_sqlite_parent(database_url)
     connectable = engine_from_config(
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",

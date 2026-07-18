@@ -4,10 +4,10 @@ Last updated: 2026-07-18
 
 ## Immediate Gate
 
-1. Workstream `00` performs the final merge review for workstream `01`.
-2. Merge the verified `codex/module-01-core-platform` branch into `main` only after Git identity and repository remote details are confirmed.
-3. Freeze the merged Core Platform contracts and write dedicated plans for `02`, `03`, `05`, and `07`.
-4. Keep workstreams `02` through `08` at their scope gates until their dependencies and dedicated plans are merged.
+1. Freeze the merged Core Platform contracts and record the clean-checkout migration bootstrap fix.
+2. Write and approve dedicated plans for `02`, `03`, `05`, and `07`.
+3. Keep workstreams `02` through `08` at their scope gates until their dependencies and dedicated plans are merged.
+4. Use the merged OpenAPI and persistence contracts as the only Wave 2 integration boundary.
 
 ## Phase 0 Execution Order
 

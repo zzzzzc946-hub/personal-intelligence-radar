@@ -4,7 +4,7 @@ Last updated: 2026-07-18
 
 ## Status
 
-`Phase 0 Wave 1 workstream 01 ready to merge`
+`Phase 0 Wave 1 core platform merged; Wave 2 planning ready`
 
 No production application code exists yet. No external paid calls, purchases, cloud resources, or API credits have been created by this project.
 
@@ -26,6 +26,7 @@ No production application code exists yet. No external paid calls, purchases, cl
 - Accepted ADR 0005: Alembic revision IDs, file names, stored version values, and downstream migration references must match exactly.
 - Accepted ADR 0006: Starlette TestClient uses `httpx2`; dependency declarations and `uv.lock` are committed atomically.
 - Accepted ADR 0007: FastAPI lifespan resources use local ownership and `try/finally` cleanup across normal and exceptional shutdown.
+- Accepted ADR 0008: Alembic creates missing parent directories for SQLite file URLs during CLI migration bootstrap.
 
 ## Active Workstream Evidence
 
@@ -103,10 +104,12 @@ No production application code exists yet. No external paid calls, purchases, cl
   status `ok`; the API shut down cleanly.
 - Workstream `01` final review is approved with no Critical or Important
   findings and is ready for a separate merge review.
-- Workstream `01` remains unmerged and unpushed; its worktree is intentionally
-  retained for review.
-- These workstream commits have not yet been merged into `main`.
-- Workstream `01` implementation is complete pending merge.
+- Workstream `01` was merged locally into `main` with merge commit `ec0dff4`;
+  its original worktree and branch remain retained for traceability.
+- A post-merge clean-checkout fix is being committed to make the default
+  Alembic SQLite parent directory automatically.
+- Workstream `01` implementation is complete. Wave 2 planning is now the next
+  project-control responsibility.
 
 ## Local Environment
 
