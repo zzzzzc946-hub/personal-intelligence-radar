@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import DateTime, ForeignKey, Integer, JSON, Numeric, String, Text, UniqueConstraint
+from sqlalchemy import JSON, DateTime, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from pir.core.contracts import JobStatus, ToolCallStatus
@@ -32,7 +32,9 @@ class ToolCallModel(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     workspace_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("workspaces.id"), index=True)
-    raw_payload_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("raw_payloads.id"), nullable=True)
+    raw_payload_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("raw_payloads.id"), nullable=True
+    )
     provider: Mapped[str] = mapped_column(String(64), index=True)
     platform: Mapped[str] = mapped_column(String(64), index=True)
     capability: Mapped[str] = mapped_column(String(128), index=True)
@@ -60,7 +62,9 @@ class CostLedgerModel(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     workspace_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("workspaces.id"), index=True)
-    tool_call_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("tool_calls.id"), index=True, nullable=True)
+    tool_call_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("tool_calls.id"), index=True, nullable=True
+    )
     provider: Mapped[str] = mapped_column(String(64), index=True)
     cost_type: Mapped[str] = mapped_column(String(32))
     amount: Mapped[Decimal] = mapped_column(Numeric(20, 8))
@@ -82,7 +86,9 @@ class JobModel(Base):
         default=JobStatus.PENDING.value,
         index=True,
     )
-    scheduled_for: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True, nullable=True)
+    scheduled_for: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), index=True, nullable=True
+    )
     attempt_count: Mapped[int] = mapped_column(Integer, default=0)
     lease_owner: Mapped[str | None] = mapped_column(String(128), nullable=True)
     lease_expires_at: Mapped[datetime | None] = mapped_column(
