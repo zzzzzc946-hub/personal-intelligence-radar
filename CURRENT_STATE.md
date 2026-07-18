@@ -45,8 +45,24 @@ No production application code exists yet. No external paid calls, purchases, cl
   returned `4 passed in 0.16s`.
 - Task 3 review is approved with no Critical, Important, or Minor findings.
 - Task 3's net implementation scope contains nine backend files and no project-control documents.
+- Task 4 initial migration commit:
+  `5adc51afb81fe9e667c19d605ba431d7106857ca`.
+- Task 4 Ruff formatting commit:
+  `40510a9cad532822250cf073712d2eac44b8a5e9`.
+- ADR 0005 revision correction commit:
+  `9228b4d5a21b22c6f793525750e44b71637479bf`.
+- Verified from the workstream checkout on 2026-07-18:
+  the migration test returned `1 passed in 0.20s`; Ruff check passed;
+  Ruff reported `3 files already formatted`; Alembic current reported
+  `0001_shared_core (head)`; Alembic check reported no new upgrade operations.
+- Task 4 covers the exact six-table schema, stored revision ID, downgrade to an
+  empty base version state, re-upgrade, `VARCHAR(32)` status columns, and the
+  jobs idempotency unique constraint.
+- Task 4 review is approved with no findings.
+- The one-time correction of the old empty local runtime database version was
+  local state maintenance and introduced no tracked source change.
 - These workstream commits have not yet been merged into `main`.
-- Workstream `01` is continuing with Task 4.
+- Workstream `01` is continuing with Task 5.
 
 ## Local Environment
 
