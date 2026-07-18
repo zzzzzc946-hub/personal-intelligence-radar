@@ -67,3 +67,20 @@ def test_search_chunks_returns_exact_ranked_hits_and_snippets(tmp_path: Path) ->
 def test_search_chunks_rejects_empty_queries() -> None:
     with pytest.raises(EmptySearchQueryError, match="query"):
         search_chunks(None, "   ")  # type: ignore[arg-type]
+
+
+def test_search_excludes_documents_marked_missing(tmp_path: Path) -> None:
+    root = tmp_path / "knowledge"
+    root.mkdir()
+    document_path = root / "temporary.md"
+    document_path.write_text("# Temporary\n\nsearchable", encoding="utf-8")
+    session, source = _session_for_source(tmp_path, root)
+    sync_source(session, source.id)
+    assert len(search_chunks(session, "searchable")) == 1
+
+    document_path.unlink()
+    sync_source(session, source.id)
+
+    assert search_chunks(session, "searchable") == []
+    assert session.scalar(select(KnowledgeDocumentModel)).status == "missing"
+    assert session.scalar(select(KnowledgeChunkModel)) is not None

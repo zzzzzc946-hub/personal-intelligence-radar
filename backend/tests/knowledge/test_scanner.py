@@ -60,3 +60,17 @@ def test_sha256_bytes_matches_standard_sha256() -> None:
     content = b"stable bytes"
 
     assert sha256_bytes(content) == sha256(content).hexdigest()
+
+
+def test_scan_source_accepts_a_single_markdown_file(tmp_path: Path) -> None:
+    source_path = tmp_path / "single.markdown"
+    content = b"# Single\n\ncontent"
+    source_path.write_bytes(content)
+
+    result = scan_source(source_path)
+
+    assert len(result.documents) == 1
+    assert result.documents[0].relative_path == "single.markdown"
+    assert result.documents[0].content_hash == sha256_bytes(content)
+    assert result.documents[0].status == "indexed"
+    assert result.writes_source_files is False

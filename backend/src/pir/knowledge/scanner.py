@@ -41,10 +41,6 @@ def read_markdown(path: Path, root: Path) -> bytes:
     return resolved_path.read_bytes()
 
 
-def _modified_at(path: Path) -> datetime:
-    return datetime.fromtimestamp(path.stat().st_mtime, UTC)
-
-
 def _unreadable_document(path: Path, root: Path) -> ScannedDocument:
     try:
         relative_path = path.relative_to(root).as_posix()
@@ -73,6 +69,24 @@ def _unreadable_document(path: Path, root: Path) -> ScannedDocument:
 
 def scan_source(root: Path) -> ScanResult:
     resolved_root = root.resolve(strict=True)
+    if resolved_root.is_file():
+        if resolved_root.suffix.lower() not in MARKDOWN_SUFFIXES:
+            raise ValueError(f"source file is not Markdown: {resolved_root}")
+        content = read_markdown(resolved_root, resolved_root)
+        stat_result = resolved_root.stat()
+        return ScanResult(
+            documents=[
+                ScannedDocument(
+                    relative_path=resolved_root.name,
+                    absolute_path=resolved_root,
+                    content_hash=sha256_bytes(content),
+                    byte_size=len(content),
+                    modified_at=datetime.fromtimestamp(stat_result.st_mtime, UTC),
+                    status="indexed",
+                    content=content,
+                )
+            ]
+        )
     if not resolved_root.is_dir():
         raise NotADirectoryError(resolved_root)
 

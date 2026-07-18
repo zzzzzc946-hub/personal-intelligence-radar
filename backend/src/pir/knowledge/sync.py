@@ -35,6 +35,18 @@ def _delete_fts_rows(session: Session, chunk_ids: list[uuid.UUID]) -> None:
         )
 
 
+def _deactivate_document_search(
+    session: Session,
+    document: KnowledgeDocumentModel,
+) -> None:
+    chunk_ids = list(
+        session.scalars(
+            select(KnowledgeChunkModel.id).where(KnowledgeChunkModel.document_id == document.id)
+        )
+    )
+    _delete_fts_rows(session, chunk_ids)
+
+
 def _replace_document_content(
     session: Session,
     document: KnowledgeDocumentModel,
@@ -99,6 +111,7 @@ def _create_or_update_document(
             )
             session.add(document)
         else:
+            _deactivate_document_search(session, existing)
             existing.status = "unreadable"
             existing.byte_size = scanned.byte_size
             existing.modified_at = scanned.modified_at
@@ -156,6 +169,7 @@ def _record_unreadable(
         )
         return
 
+    _deactivate_document_search(session, existing)
     existing.absolute_path = str(scanned.absolute_path)
     existing.byte_size = scanned.byte_size
     existing.modified_at = scanned.modified_at
@@ -195,6 +209,7 @@ def _sync_documents(
     missing_count = 0
     for relative_path, document in existing_documents.items():
         if relative_path not in seen_paths and document.status != "missing":
+            _deactivate_document_search(session, document)
             document.status = "missing"
             missing_count += 1
 
