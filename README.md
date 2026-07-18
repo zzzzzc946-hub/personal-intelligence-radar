@@ -38,6 +38,35 @@ Personal Intelligence Radar 是一个本地优先、来源可追溯、成本可�
 - Packaging: Docker Compose 和 Windows 本地启动脚本
 - Future option: Tauri desktop shell
 
+## Backend 开发
+
+准备 Python、依赖和本地环境配置：
+
+```bash
+uv python install 3.12
+uv sync --all-groups
+cp .env.example .env
+uv run alembic upgrade head
+```
+
+启动本地 API：
+
+```bash
+uv run uvicorn pir.main:app --app-dir backend/src --host 127.0.0.1 --port 8765
+```
+
+健康检查：
+
+```bash
+curl --fail http://127.0.0.1:8765/api/v1/health
+```
+
+运行测试：
+
+```bash
+uv run pytest backend/tests -q
+```
+
 ## 开源与许可证
 
 核心仓库采用 Apache License 2.0。TrendRadar 以 GPL-3.0 独立 Sidecar 方式运行，不复制进核心源码。所有第三方组件和外部服务边界记录在 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
