@@ -1,6 +1,6 @@
 """shared core
 
-Revision ID: 0001
+Revision ID: 0001_shared_core
 Revises:
 Create Date: 2026-07-18 14:44:24.559700
 
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 from alembic import op
 
 # revision identifiers, used by Alembic.
-revision: str = "0001"
+revision: str = "0001_shared_core"
 down_revision: str | Sequence[str] | None = None
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
