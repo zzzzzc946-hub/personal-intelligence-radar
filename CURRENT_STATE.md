@@ -35,8 +35,17 @@ No production application code exists yet. No external paid calls, purchases, cl
   `uv run pytest backend/tests/unit/core/test_provider_contracts.py -q`
   returned `8 passed in 0.01s`.
 - Task 2 review is approved with no Critical or Important findings.
-- These commits are workstream evidence only and have not yet been merged into `main`.
-- Workstream `01` is continuing with Task 3.
+- Task 3 initial persistence commit: `4fba5ee`.
+- Task 3 review-artifact cleanup commit: `100fc11`.
+- ADR 0004 persistence correction commit:
+  `bbe57655baaab7733621a98420ad08d22e68f636`.
+- Verified from the workstream checkout on 2026-07-18:
+  `uv run pytest backend/tests/integration/db/test_sqlite_engine.py backend/tests/integration/db/test_operation_persistence.py backend/tests/unit/db/test_operation_models.py -q`
+  returned `4 passed in 0.16s`.
+- Task 3 review is approved with no Critical, Important, or Minor findings.
+- Task 3's net implementation scope contains nine backend files and no project-control documents.
+- These workstream commits have not yet been merged into `main`.
+- Workstream `01` is continuing with Task 4.
 
 ## Local Environment
 
