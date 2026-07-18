@@ -1,12 +1,12 @@
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from hashlib import sha256
 from pathlib import Path
 
 from sqlalchemy import delete, select, text
 from sqlalchemy.orm import Session
 
+from pir.knowledge.chunker import chunk_markdown
 from pir.knowledge.models import (
     KnowledgeChunkModel,
     KnowledgeDocumentModel,
@@ -25,10 +25,6 @@ class SyncResult:
 
 def _utc_now() -> datetime:
     return datetime.now(UTC)
-
-
-def _chunk_hash(content: str) -> str:
-    return sha256(content.encode("utf-8")).hexdigest()
 
 
 def _delete_fts_rows(session: Session, chunk_ids: list[uuid.UUID]) -> None:
@@ -56,28 +52,29 @@ def _replace_document_content(
         delete(KnowledgeChunkModel).where(KnowledgeChunkModel.document_id == document.id)
     )
 
-    chunk = KnowledgeChunkModel(
-        document_id=document.id,
-        ordinal=0,
-        heading_path="",
-        content=content,
-        content_hash=_chunk_hash(content),
-    )
-    session.add(chunk)
-    session.flush()
-    session.execute(
-        text(
-            "INSERT INTO knowledge_fts "
-            "(chunk_id, document_id, heading_path, content) "
-            "VALUES (:chunk_id, :document_id, :heading_path, :content)"
-        ),
-        {
-            "chunk_id": str(chunk.id),
-            "document_id": str(document.id),
-            "heading_path": chunk.heading_path,
-            "content": content,
-        },
-    )
+    for draft in chunk_markdown(content):
+        chunk = KnowledgeChunkModel(
+            document_id=document.id,
+            ordinal=draft.ordinal,
+            heading_path=draft.heading_path,
+            content=draft.content,
+            content_hash=draft.content_hash,
+        )
+        session.add(chunk)
+        session.flush()
+        session.execute(
+            text(
+                "INSERT INTO knowledge_fts "
+                "(chunk_id, document_id, heading_path, content) "
+                "VALUES (:chunk_id, :document_id, :heading_path, :content)"
+            ),
+            {
+                "chunk_id": str(chunk.id),
+                "document_id": str(document.id),
+                "heading_path": chunk.heading_path,
+                "content": draft.content,
+            },
+        )
 
 
 def _create_or_update_document(
