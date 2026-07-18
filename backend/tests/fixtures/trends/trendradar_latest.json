@@ -1,0 +1,27 @@
+{
+  "provider": "trendradar",
+  "platform": "cross-platform",
+  "capability": "trend-monitoring",
+  "schema_version": "trendradar-mcp-v1",
+  "request_id": "fixture-trendradar-001",
+  "collected_at": "2026-07-18T08:00:00+08:00",
+  "observed_at": "2026-07-18T15:55:00+08:00",
+  "items": [
+    {
+      "rank": 1,
+      "source_item_id": "trend-001",
+      "title": "AI agent workflows gain developer attention",
+      "summary": "A representative macro trend event.",
+      "category": "technology",
+      "url": "https://example.com/trends/ai-agent-workflows"
+    },
+    {
+      "rank": 3,
+      "source_item_id": "trend-003",
+      "title": "Local-first tools keep expanding",
+      "summary": null,
+      "category": "software",
+      "url": "https://example.com/trends/local-first"
+    }
+  ]
+}

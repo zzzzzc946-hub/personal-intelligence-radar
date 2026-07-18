@@ -1,0 +1,6 @@
+{
+  "provider": "trendradar",
+  "status": "unavailable",
+  "error_code": "sidecar_timeout",
+  "version": null
+}
