@@ -4,10 +4,10 @@ Last updated: 2026-07-18
 
 ## Immediate Gate
 
-1. Verify and commit the Phase 0 program plan and Wave 1 detailed plan.
-2. Create worktree-backed Codex tasks `01` through `08` from the same plan commit.
-3. Start implementation only in `01`.
-4. Keep `02` through `08` at their scope gate until their upstream contract and dedicated plan are available.
+1. Workstream `01` executes the Core Platform plan with TDD and reports commits and verification evidence to `00`.
+2. Workstream `00` reviews and merges the stable shared contracts into `main`.
+3. Workstream `00` writes and approves the dedicated plans for `02`, `03`, `05`, and `07`.
+4. Workstreams `02` through `08` remain at their scope gates until their dependencies and dedicated plans are merged.
 
 ## Phase 0 Execution Order
 
@@ -23,7 +23,7 @@ Last updated: 2026-07-18
 ## User Inputs Needed Before Live Validation
 
 - GitHub repository owner/name and permission to create or connect the remote.
-- Confirmation that Apache-2.0 is acceptable for the core repository.
+- Public Git author name and email before the first GitHub push.
 - Permission to install Docker Desktop or an alternative Docker runtime.
 - TikHub account with verified email and a locally configured `TIKHUB_API_KEY`.
 - QVeris account and locally configured `QVERIS_API_KEY`.

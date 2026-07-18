@@ -4,7 +4,7 @@ Last updated: 2026-07-18
 
 ## Status
 
-`Phase 0 implementation planning`
+`Phase 0 Wave 1 implementation active`
 
 No production application code exists yet. No external paid calls, purchases, cloud resources, or API credits have been created by this project.
 
@@ -19,6 +19,8 @@ No production application code exists yet. No external paid calls, purchases, cl
 - Defined the Phase 0 validation order and V0.1 minimum complete loop.
 - Received written approval for the project design baseline.
 - Added the Phase 0 program plan and the detailed Wave 1 Core Platform plan.
+- Created isolated Codex worktree tasks `01` through `08` from plan commit `99c7864`.
+- Started implementation only in `01`; workstreams `02` through `08` confirmed their boundaries and are waiting at their plan gates.
 
 ## Local Environment
 
@@ -60,4 +62,6 @@ The project will use an isolated Python 3.12 environment managed by `uv`; it wil
 
 ## Test State
 
-Documentation and generated inventories only. Application tests do not exist yet.
+Workstream `01` is responsible for creating the first application tests. The
+project-control worktree currently contains only verified documentation and
+generated inventories.
