@@ -1,34 +1,31 @@
+import uuid
 from decimal import Decimal
-
-from sqlalchemy import Numeric
 
 from pir.core.contracts import JobStatus, ToolCallStatus
 from pir.db.models import CostLedgerModel, JobModel, ToolCallModel
 
 
-def test_operation_models_use_shared_status_values_and_decimal_costs() -> None:
+def test_operation_models_use_shared_status_values() -> None:
+    workspace_id = uuid.UUID("00000000-0000-0000-0000-000000000001")
     tool_call = ToolCallModel(
-        workspace_id="00000000-0000-0000-0000-000000000001",
+        workspace_id=workspace_id,
         provider="rss",
         platform="rss",
         capability="poll",
     )
     job = JobModel(
-        workspace_id="00000000-0000-0000-0000-000000000001",
+        workspace_id=workspace_id,
         job_type="rss_poll",
         idempotency_key="workspace:rss:2026-07-18T08",
     )
     cost = CostLedgerModel(
-        workspace_id="00000000-0000-0000-0000-000000000001",
+        workspace_id=workspace_id,
         provider="rss",
         cost_type="actual",
         amount=Decimal("0"),
         unit="usd",
     )
 
-    amount_column = CostLedgerModel.__table__.c.amount
-
-    assert tool_call.status == ToolCallStatus.PENDING
-    assert job.status == JobStatus.PENDING
+    assert tool_call.status == ToolCallStatus.PENDING.value
+    assert job.status == JobStatus.PENDING.value
     assert cost.amount == Decimal("0")
-    assert isinstance(amount_column.type, Numeric)

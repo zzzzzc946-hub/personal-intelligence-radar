@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import DateTime, Enum, ForeignKey, Integer, JSON, Numeric, String, Text, UniqueConstraint
+from sqlalchemy import DateTime, ForeignKey, Integer, JSON, Numeric, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from pir.core.contracts import JobStatus, ToolCallStatus
@@ -36,9 +36,9 @@ class ToolCallModel(Base):
     provider: Mapped[str] = mapped_column(String(64), index=True)
     platform: Mapped[str] = mapped_column(String(64), index=True)
     capability: Mapped[str] = mapped_column(String(128), index=True)
-    status: Mapped[ToolCallStatus] = mapped_column(
-        Enum(ToolCallStatus, native_enum=False),
-        default=ToolCallStatus.PENDING,
+    status: Mapped[str] = mapped_column(
+        String(32),
+        default=ToolCallStatus.PENDING.value,
     )
     requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -51,7 +51,7 @@ class ToolCallModel(Base):
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     def __init__(self, **kwargs: Any) -> None:
-        kwargs.setdefault("status", ToolCallStatus.PENDING)
+        kwargs.setdefault("status", ToolCallStatus.PENDING.value)
         super().__init__(**kwargs)
 
 
@@ -77,9 +77,9 @@ class JobModel(Base):
     workspace_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("workspaces.id"), index=True)
     job_type: Mapped[str] = mapped_column(String(128), index=True)
     idempotency_key: Mapped[str] = mapped_column(String(256))
-    status: Mapped[JobStatus] = mapped_column(
-        Enum(JobStatus, native_enum=False),
-        default=JobStatus.PENDING,
+    status: Mapped[str] = mapped_column(
+        String(32),
+        default=JobStatus.PENDING.value,
         index=True,
     )
     scheduled_for: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True, nullable=True)
@@ -101,5 +101,5 @@ class JobModel(Base):
     )
 
     def __init__(self, **kwargs: Any) -> None:
-        kwargs.setdefault("status", JobStatus.PENDING)
+        kwargs.setdefault("status", JobStatus.PENDING.value)
         super().__init__(**kwargs)
