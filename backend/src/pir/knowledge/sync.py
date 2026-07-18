@@ -42,9 +42,7 @@ def _replace_document_content(
 ) -> None:
     existing_chunks = list(
         session.scalars(
-            select(KnowledgeChunkModel).where(
-                KnowledgeChunkModel.document_id == document.id
-            )
+            select(KnowledgeChunkModel).where(KnowledgeChunkModel.document_id == document.id)
         )
     )
     _delete_fts_rows(session, [chunk.id for chunk in existing_chunks])
@@ -172,9 +170,7 @@ def _sync_documents(
     existing_documents = {
         document.relative_path: document
         for document in session.scalars(
-            select(KnowledgeDocumentModel).where(
-                KnowledgeDocumentModel.source_id == source.id
-            )
+            select(KnowledgeDocumentModel).where(KnowledgeDocumentModel.source_id == source.id)
         )
     }
     seen_paths: set[str] = set()

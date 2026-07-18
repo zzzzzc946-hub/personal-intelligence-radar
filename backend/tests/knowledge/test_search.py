@@ -50,10 +50,7 @@ def test_search_chunks_returns_exact_ranked_hits_and_snippets(tmp_path: Path) ->
         document.relative_path: document
         for document in session.scalars(select(KnowledgeDocumentModel))
     }
-    chunks = {
-        chunk.document_id: chunk
-        for chunk in session.scalars(select(KnowledgeChunkModel))
-    }
+    chunks = {chunk.document_id: chunk for chunk in session.scalars(select(KnowledgeChunkModel))}
 
     hits = search_chunks(session, "signal", limit=10)
 

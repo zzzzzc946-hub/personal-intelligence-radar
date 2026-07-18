@@ -28,9 +28,7 @@ def test_knowledge_profile_migration_round_trips_schema(tmp_path: Path) -> None:
     command.upgrade(config, "head")
 
     application_tables = {
-        name
-        for name in inspect(engine).get_table_names()
-        if not name.startswith("knowledge_fts_")
+        name for name in inspect(engine).get_table_names() if not name.startswith("knowledge_fts_")
     }
     assert application_tables == expected_tables
 
@@ -49,17 +47,18 @@ def test_knowledge_profile_migration_round_trips_schema(tmp_path: Path) -> None:
     with engine.connect() as connection:
         version = connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
         fts_sql = connection.execute(
-            text(
-                "SELECT sql FROM sqlite_schema "
-                "WHERE type = 'table' AND name = 'knowledge_fts'"
-            )
+            text("SELECT sql FROM sqlite_schema WHERE type = 'table' AND name = 'knowledge_fts'")
         ).scalar_one()
-        fts_shadow_tables = connection.execute(
-            text(
-                "SELECT name FROM sqlite_schema "
-                "WHERE type = 'table' AND name LIKE 'knowledge_fts_%'"
+        fts_shadow_tables = (
+            connection.execute(
+                text(
+                    "SELECT name FROM sqlite_schema "
+                    "WHERE type = 'table' AND name LIKE 'knowledge_fts_%'"
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
 
     assert version == "0002_knowledge_profile"
     assert "using fts5" in fts_sql.lower()
@@ -80,9 +79,7 @@ def test_knowledge_profile_migration_round_trips_schema(tmp_path: Path) -> None:
     command.upgrade(config, "head")
 
     reupgraded_tables = {
-        name
-        for name in inspect(engine).get_table_names()
-        if not name.startswith("knowledge_fts_")
+        name for name in inspect(engine).get_table_names() if not name.startswith("knowledge_fts_")
     }
     assert reupgraded_tables == expected_tables
     with engine.connect() as connection:

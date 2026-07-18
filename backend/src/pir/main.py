@@ -5,6 +5,7 @@ from pathlib import Path
 from fastapi import FastAPI
 
 from pir.api.routes.health import router as health_router
+from pir.api.routes.knowledge import router as knowledge_router
 from pir.core.settings import Settings, get_settings
 from pir.db.session import build_engine
 
@@ -32,6 +33,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     app.include_router(health_router, prefix="/api/v1")
+    app.include_router(knowledge_router, prefix="/api/v1")
     return app
 
 
