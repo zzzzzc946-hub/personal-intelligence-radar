@@ -15,6 +15,22 @@ if config.config_file_name is not None:
 target_metadata = Base.metadata
 
 
+def include_object(
+    object_: object,
+    name: str | None,
+    type_: str,
+    reflected: bool,
+    compare_to: object | None,
+) -> bool:
+    """Ignore only FTS5's virtual table and implementation-owned shadow tables."""
+    del object_, reflected, compare_to
+    return not (
+        type_ == "table"
+        and name is not None
+        and (name == "knowledge_fts" or name.startswith("knowledge_fts_"))
+    )
+
+
 def ensure_sqlite_parent(database_url: str) -> None:
     if not database_url.startswith("sqlite:///"):
         return
@@ -31,6 +47,7 @@ def run_migrations_offline() -> None:
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
         compare_type=True,
+        include_object=include_object,
     )
 
     with context.begin_transaction():
@@ -51,6 +68,7 @@ def run_migrations_online() -> None:
             connection=connection,
             target_metadata=target_metadata,
             compare_type=True,
+            include_object=include_object,
         )
 
         with context.begin_transaction():
