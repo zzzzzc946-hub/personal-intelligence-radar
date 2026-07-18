@@ -6,6 +6,12 @@ from pir.knowledge.models import (
     KnowledgeSourceModel,
     ProfileDraftModel,
 )
+from pir.trends.models import (
+    PublicEventModel,
+    SidecarHealthModel,
+    TrendObservationModel,
+    TrendSourceModel,
+)
 
 __all__ = [
     "CostLedgerModel",
@@ -14,7 +20,11 @@ __all__ = [
     "KnowledgeDocumentModel",
     "KnowledgeSourceModel",
     "ProfileDraftModel",
+    "PublicEventModel",
     "RawPayloadModel",
+    "SidecarHealthModel",
     "ToolCallModel",
+    "TrendObservationModel",
+    "TrendSourceModel",
     "WorkspaceModel",
 ]
