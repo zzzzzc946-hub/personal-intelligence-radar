@@ -4,9 +4,10 @@ Last updated: 2026-07-18
 
 ## Status
 
-`Phase 0 Wave 1 core platform merged; Wave 2 planning ready`
+`Phase 0 Wave 1 core platform merged; Wave 2 plans frozen`
 
-No production application code exists yet. No external paid calls, purchases, cloud resources, or API credits have been created by this project.
+A runnable local backend baseline now exists. No external paid calls, purchases,
+cloud resources, or API credits have been created by this project.
 
 ## Completed
 
@@ -20,13 +21,15 @@ No production application code exists yet. No external paid calls, purchases, cl
 - Received written approval for the project design baseline.
 - Added the Phase 0 program plan and the detailed Wave 1 Core Platform plan.
 - Created isolated Codex worktree tasks `01` through `08` from plan commit `99c7864`.
-- Started implementation only in `01`; workstreams `02` through `08` confirmed their boundaries and are waiting at their plan gates.
+- Merged workstream `01`; workstreams `02` through `08` remain isolated at
+  their dedicated plan and dependency gates.
 - Accepted ADR 0003: canonical contract datetimes require UTC offset zero; Provider adapters perform source-time conversion before contract construction.
 - Accepted ADR 0004: shared SQLite status columns persist lowercase string values and require real persistence round-trip contract tests.
 - Accepted ADR 0005: Alembic revision IDs, file names, stored version values, and downstream migration references must match exactly.
 - Accepted ADR 0006: Starlette TestClient uses `httpx2`; dependency declarations and `uv.lock` are committed atomically.
 - Accepted ADR 0007: FastAPI lifespan resources use local ownership and `try/finally` cleanup across normal and exceptional shutdown.
 - Accepted ADR 0008: Alembic creates missing parent directories for SQLite file URLs during CLI migration bootstrap.
+- Accepted ADR 0009: Wave 2 migrations use one ordered Alembic chain: `02` → `03` → `05` → `07`.
 
 ## Active Workstream Evidence
 
@@ -106,10 +109,11 @@ No production application code exists yet. No external paid calls, purchases, cl
   findings and is ready for a separate merge review.
 - Workstream `01` was merged locally into `main` with merge commit `ec0dff4`;
   its original worktree and branch remain retained for traceability.
-- A post-merge clean-checkout fix is being committed to make the default
-  Alembic SQLite parent directory automatically.
-- Workstream `01` implementation is complete. Wave 2 planning is now the next
-  project-control responsibility.
+- Post-merge clean-checkout fix `d29f8f6` makes Alembic create a missing
+  SQLite parent directory before opening the migration connection.
+- Workstream `01` implementation is complete. Dedicated Wave 2 plans for
+  `02`, `03`, `05`, and `07` are frozen under the single migration sequence in
+  ADR 0009; no Wave 2 feature implementation has started.
 
 ## Local Environment
 
@@ -154,6 +158,7 @@ The project will use an isolated Python 3.12 environment managed by `uv`; it wil
 
 ## Test State
 
-Workstream `01` has eight passing Task 2 contract tests in its isolated branch.
-The project-control `main` branch still contains documentation and generated
-inventories only until the complete Wave 1 review and merge gate is satisfied.
+The current `main` backend baseline has `21 passed`, 99% coverage, clean Ruff
+check/format, clean mypy, Alembic revision `0001_shared_core (head)`, and a
+verified HTTP 200 health response. Wave 2 plans are documentation only and have
+not changed runtime behavior.

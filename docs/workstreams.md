@@ -30,6 +30,22 @@ It is the only task that owns product-wide documents, shared architecture decisi
 
 Tasks may be created together after the baseline commit, but implementation follows these waves.
 
+## Wave 2 Migration Order
+
+Wave 2 feature code may be prepared in parallel, but Alembic migrations use one
+linear chain and merge in this order:
+
+```text
+0001_shared_core
+→ 0002_knowledge_profile      (02)
+→ 0003_public_trends          (03)
+→ 0004_tool_governance        (05)
+→ 0005_operations             (07)
+```
+
+The next migration workstream must synchronize from `main` after the previous
+migration merge. No Wave 2 task may create a second Alembic head.
+
 ## Git Rules
 
 - Every task runs in an independent Codex worktree.
