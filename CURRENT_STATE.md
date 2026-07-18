@@ -23,6 +23,7 @@ No production application code exists yet. No external paid calls, purchases, cl
 - Started implementation only in `01`; workstreams `02` through `08` confirmed their boundaries and are waiting at their plan gates.
 - Accepted ADR 0003: canonical contract datetimes require UTC offset zero; Provider adapters perform source-time conversion before contract construction.
 - Accepted ADR 0004: shared SQLite status columns persist lowercase string values and require real persistence round-trip contract tests.
+- Accepted ADR 0005: Alembic revision IDs, file names, stored version values, and downstream migration references must match exactly.
 
 ## Active Workstream Evidence
 
