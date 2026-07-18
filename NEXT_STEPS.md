@@ -1,13 +1,13 @@
 # Next Steps
 
-Last updated: 2026-07-17
+Last updated: 2026-07-18
 
 ## Immediate Gate
 
-1. User reviews the committed design baseline.
-2. Resolve requested documentation changes.
-3. Create the detailed Phase 0 implementation plan.
-4. Create worktree-backed Codex tasks `01` through `08` from the same baseline commit.
+1. Verify and commit the Phase 0 program plan and Wave 1 detailed plan.
+2. Create worktree-backed Codex tasks `01` through `08` from the same plan commit.
+3. Start implementation only in `01`.
+4. Keep `02` through `08` at their scope gate until their upstream contract and dedicated plan are available.
 
 ## Phase 0 Execution Order
 
