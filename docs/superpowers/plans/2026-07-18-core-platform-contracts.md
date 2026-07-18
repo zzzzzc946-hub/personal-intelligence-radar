@@ -557,6 +557,7 @@ git commit -m "feat: define shared provider contracts"
 - Create: `backend/src/pir/db/models/workspace.py`
 - Create: `backend/src/pir/db/models/operations.py`
 - Test: `backend/tests/integration/db/test_sqlite_engine.py`
+- Test: `backend/tests/integration/db/test_operation_persistence.py`
 - Test: `backend/tests/unit/db/test_operation_models.py`
 
 **Interfaces:**
@@ -700,7 +701,10 @@ class ToolCallModel(Base):
     provider: Mapped[str] = mapped_column(String(64), index=True)
     platform: Mapped[str] = mapped_column(String(64), index=True)
     capability: Mapped[str] = mapped_column(String(128), index=True)
-    status: Mapped[str] = mapped_column(String(32), default=ToolCallStatus.PENDING)
+    status: Mapped[str] = mapped_column(
+        String(32),
+        default=ToolCallStatus.PENDING.value,
+    )
     requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     parameters_summary: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
@@ -710,6 +714,10 @@ class ToolCallModel(Base):
     provider_request_id: Mapped[str | None] = mapped_column(String(256), index=True)
     error_code: Mapped[str | None] = mapped_column(String(128))
     error_message: Mapped[str | None] = mapped_column(Text)
+
+    def __init__(self, **kwargs: Any) -> None:
+        kwargs.setdefault("status", ToolCallStatus.PENDING.value)
+        super().__init__(**kwargs)
 
 
 class CostLedgerModel(Base):
@@ -734,7 +742,11 @@ class JobModel(Base):
     workspace_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("workspaces.id"), index=True)
     job_type: Mapped[str] = mapped_column(String(128), index=True)
     idempotency_key: Mapped[str] = mapped_column(String(256))
-    status: Mapped[str] = mapped_column(String(32), default=JobStatus.PENDING, index=True)
+    status: Mapped[str] = mapped_column(
+        String(32),
+        default=JobStatus.PENDING.value,
+        index=True,
+    )
     scheduled_for: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
     attempt_count: Mapped[int] = mapped_column(Integer, default=0)
     lease_owner: Mapped[str | None] = mapped_column(String(128))
@@ -748,6 +760,10 @@ class JobModel(Base):
         default=utc_now,
         onupdate=utc_now,
     )
+
+    def __init__(self, **kwargs: Any) -> None:
+        kwargs.setdefault("status", JobStatus.PENDING.value)
+        super().__init__(**kwargs)
 ```
 
 ```python
@@ -776,6 +792,7 @@ __all__ = ["Base", "build_engine", "build_session_factory"]
 
 ```python
 # backend/tests/unit/db/test_operation_models.py
+import uuid
 from decimal import Decimal
 
 from pir.core.contracts import JobStatus, ToolCallStatus
@@ -783,43 +800,155 @@ from pir.db.models import CostLedgerModel, JobModel, ToolCallModel
 
 
 def test_operation_models_use_shared_status_values() -> None:
+    workspace_id = uuid.UUID("00000000-0000-0000-0000-000000000001")
     tool_call = ToolCallModel(
-        workspace_id="00000000-0000-0000-0000-000000000001",
+        workspace_id=workspace_id,
         provider="rss",
         platform="rss",
         capability="poll",
     )
     job = JobModel(
-        workspace_id="00000000-0000-0000-0000-000000000001",
+        workspace_id=workspace_id,
         job_type="rss_poll",
         idempotency_key="workspace:rss:2026-07-18T08",
     )
     cost = CostLedgerModel(
-        workspace_id="00000000-0000-0000-0000-000000000001",
+        workspace_id=workspace_id,
         provider="rss",
         cost_type="actual",
         amount=Decimal("0"),
         unit="usd",
     )
 
-    assert tool_call.status == ToolCallStatus.PENDING
-    assert job.status == JobStatus.PENDING
+    assert tool_call.status == ToolCallStatus.PENDING.value
+    assert job.status == JobStatus.PENDING.value
     assert cost.amount == Decimal("0")
 ```
 
-- [ ] **Step 5: Run database tests**
+- [ ] **Step 5: Add SQLite persistence contract tests**
+
+```python
+# backend/tests/integration/db/test_operation_persistence.py
+import uuid
+from decimal import Decimal
+from pathlib import Path
+
+import pytest
+from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
+
+from pir.db import Base, build_engine, build_session_factory
+from pir.db.models import (
+    CostLedgerModel,
+    JobModel,
+    RawPayloadModel,
+    ToolCallModel,
+    WorkspaceModel,
+)
+
+
+def test_operation_models_round_trip_through_sqlite(tmp_path: Path) -> None:
+    engine = build_engine(f"sqlite:///{tmp_path / 'round-trip.db'}")
+    Base.metadata.create_all(engine)
+    session_factory = build_session_factory(engine)
+
+    workspace_id = uuid.UUID("00000000-0000-0000-0000-000000000001")
+    raw_payload_id = uuid.UUID("00000000-0000-0000-0000-000000000002")
+    tool_call_id = uuid.UUID("00000000-0000-0000-0000-000000000003")
+    cost_id = uuid.UUID("00000000-0000-0000-0000-000000000004")
+    job_id = uuid.UUID("00000000-0000-0000-0000-000000000005")
+
+    with session_factory() as session:
+        session.add_all(
+            [
+                WorkspaceModel(id=workspace_id, name="MAX"),
+                RawPayloadModel(
+                    id=raw_payload_id,
+                    provider="rss",
+                    storage_reference="raw/rss-1.json",
+                    payload_hash="a" * 64,
+                ),
+                ToolCallModel(
+                    id=tool_call_id,
+                    workspace_id=workspace_id,
+                    raw_payload_id=raw_payload_id,
+                    provider="rss",
+                    platform="rss",
+                    capability="poll",
+                ),
+                CostLedgerModel(
+                    id=cost_id,
+                    workspace_id=workspace_id,
+                    tool_call_id=tool_call_id,
+                    provider="rss",
+                    cost_type="actual",
+                    amount=Decimal("0.12500000"),
+                    unit="usd",
+                ),
+                JobModel(
+                    id=job_id,
+                    workspace_id=workspace_id,
+                    job_type="rss_poll",
+                    idempotency_key="workspace:rss:2026-07-18T08",
+                ),
+            ]
+        )
+        session.commit()
+
+    with engine.connect() as connection:
+        tool_status = connection.execute(text("SELECT status FROM tool_calls")).scalar_one()
+        job_status = connection.execute(text("SELECT status FROM jobs")).scalar_one()
+
+    assert tool_status == "pending"
+    assert job_status == "pending"
+
+    with session_factory() as session:
+        loaded_tool_call = session.get(ToolCallModel, tool_call_id)
+        loaded_cost = session.get(CostLedgerModel, cost_id)
+        loaded_job = session.get(JobModel, job_id)
+
+    assert loaded_tool_call is not None
+    assert loaded_tool_call.workspace_id == workspace_id
+    assert isinstance(loaded_tool_call.workspace_id, uuid.UUID)
+    assert loaded_cost is not None
+    assert loaded_cost.amount == Decimal("0.12500000")
+    assert loaded_job is not None
+    assert loaded_job.id == job_id
+    assert isinstance(loaded_job.id, uuid.UUID)
+
+
+def test_sqlite_rejects_missing_workspace_foreign_key(tmp_path: Path) -> None:
+    engine = build_engine(f"sqlite:///{tmp_path / 'foreign-key.db'}")
+    Base.metadata.create_all(engine)
+    session_factory = build_session_factory(engine)
+
+    with session_factory() as session:
+        session.add(
+            ToolCallModel(
+                workspace_id=uuid.uuid4(),
+                provider="rss",
+                platform="rss",
+                capability="poll",
+            )
+        )
+        with pytest.raises(IntegrityError):
+            session.commit()
+```
+
+- [ ] **Step 6: Run database tests**
 
 Run:
 
 ```bash
 uv run pytest \
   backend/tests/integration/db/test_sqlite_engine.py \
+  backend/tests/integration/db/test_operation_persistence.py \
   backend/tests/unit/db/test_operation_models.py -q
 ```
 
-Expected: `2 passed`.
+Expected: `4 passed`.
 
-- [ ] **Step 6: Commit**
+- [ ] **Step 7: Commit**
 
 ```bash
 git add backend/src/pir/db backend/tests/integration/db backend/tests/unit/db

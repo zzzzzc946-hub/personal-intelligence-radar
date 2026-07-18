@@ -169,7 +169,7 @@ Use Playwright screenshots and interaction tests for the primary paths.
 - Modify: `CURRENT_STATE.md`
 - Modify: `NEXT_STEPS.md`
 - Modify: `CHANGELOG.md`
-- Create: `docs/adr/0004-phase-0-provider-decisions.md`
+- Create: `docs/adr/0005-phase-0-provider-decisions.md`
 
 **Interfaces:**
 - Consumes: all merged Phase 0 workstreams

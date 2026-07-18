@@ -22,6 +22,7 @@ No production application code exists yet. No external paid calls, purchases, cl
 - Created isolated Codex worktree tasks `01` through `08` from plan commit `99c7864`.
 - Started implementation only in `01`; workstreams `02` through `08` confirmed their boundaries and are waiting at their plan gates.
 - Accepted ADR 0003: canonical contract datetimes require UTC offset zero; Provider adapters perform source-time conversion before contract construction.
+- Accepted ADR 0004: shared SQLite status columns persist lowercase string values and require real persistence round-trip contract tests.
 
 ## Active Workstream Evidence
 
