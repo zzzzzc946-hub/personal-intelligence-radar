@@ -21,6 +21,7 @@ No production application code exists yet. No external paid calls, purchases, cl
 - Added the Phase 0 program plan and the detailed Wave 1 Core Platform plan.
 - Created isolated Codex worktree tasks `01` through `08` from plan commit `99c7864`.
 - Started implementation only in `01`; workstreams `02` through `08` confirmed their boundaries and are waiting at their plan gates.
+- Accepted ADR 0003: canonical contract datetimes require UTC offset zero; Provider adapters perform source-time conversion before contract construction.
 
 ## Local Environment
 

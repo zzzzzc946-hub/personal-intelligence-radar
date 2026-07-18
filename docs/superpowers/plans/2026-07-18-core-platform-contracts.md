@@ -18,7 +18,8 @@
 - SQLite must enable `foreign_keys=ON`, `journal_mode=WAL`, `synchronous=NORMAL`, and `busy_timeout=5000`.
 - Default bind host is `127.0.0.1`.
 - Costs use `Decimal`, never float.
-- UTC-aware datetimes are required in contracts.
+- Canonical contract datetimes must have UTC offset exactly equal to zero.
+- Provider adapters convert source timestamps to UTC before constructing canonical contracts.
 - Provider-private payload fields remain outside canonical contracts.
 - No feature module implementation is included in this plan.
 
@@ -223,7 +224,7 @@ git commit -m "build: initialize backend toolchain"
 
 ```python
 # backend/tests/unit/core/test_provider_contracts.py
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta, timezone
 from decimal import Decimal
 
 import pytest
@@ -279,7 +280,22 @@ def test_provider_result_accepts_discriminated_candidates() -> None:
     ]
 
 
-def test_provider_envelope_requires_timezone_aware_datetime() -> None:
+def test_provider_result_parses_raw_discriminated_candidate_dict() -> None:
+    result = ProviderResult(
+        envelope=envelope(),
+        candidates=[
+            {
+                "kind": "event",
+                "title": "Raw event",
+                "observed_at": "2026-07-18T08:00:00Z",
+            }
+        ],
+    )
+
+    assert isinstance(result.candidates[0], EventCandidate)
+
+
+def test_provider_envelope_rejects_naive_datetime() -> None:
     with pytest.raises(ValidationError):
         ProviderEnvelope(
             provider="rss",
@@ -291,12 +307,51 @@ def test_provider_envelope_requires_timezone_aware_datetime() -> None:
         )
 
 
-def test_event_candidate_requires_timezone_aware_datetime() -> None:
+def test_event_candidate_rejects_naive_datetime() -> None:
     with pytest.raises(ValidationError):
         EventCandidate(
             title="Naive event",
             observed_at=datetime(2026, 7, 18, 8, 0),
         )
+
+
+def test_contract_datetime_rejects_non_utc_offset() -> None:
+    with pytest.raises(ValidationError):
+        ProviderEnvelope(
+            provider="rss",
+            platform="rss",
+            capability="poll",
+            schema_version="1",
+            collected_at=datetime(
+                2026,
+                7,
+                18,
+                16,
+                0,
+                tzinfo=timezone(timedelta(hours=8)),
+            ),
+            raw_payload_reference="raw/rss.json",
+        )
+
+
+def test_candidate_rejects_extra_fields() -> None:
+    with pytest.raises(ValidationError):
+        EventCandidate(
+            title="Unexpected field",
+            observed_at=datetime(2026, 7, 18, 8, 0, tzinfo=UTC),
+            unexpected="blocked",
+        )
+
+
+def test_provider_fields_are_excluded_from_serialization() -> None:
+    candidate = EventCandidate(
+        title="Provider detail",
+        observed_at=datetime(2026, 7, 18, 8, 0, tzinfo=UTC),
+        provider_fields={"source_rank": 7},
+    )
+
+    assert candidate.provider_fields == {"source_rank": 7}
+    assert "provider_fields" not in candidate.model_dump()
 
 
 def test_cost_amount_rejects_float() -> None:
@@ -347,20 +402,20 @@ class ToolCallStatus(StrEnum):
 
 ```python
 # backend/src/pir/core/contracts/provider.py
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Annotated, Any
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
 
-def require_aware_datetime(value: datetime) -> datetime:
-    if value.tzinfo is None or value.utcoffset() is None:
-        raise ValueError("datetime must be timezone-aware")
+def require_utc_datetime(value: datetime) -> datetime:
+    if value.tzinfo is None or value.utcoffset() != timedelta(0):
+        raise ValueError("datetime must have UTC offset zero")
     return value
 
 
-AwareDatetime = Annotated[datetime, AfterValidator(require_aware_datetime)]
+UtcDatetime = Annotated[datetime, AfterValidator(require_utc_datetime)]
 
 
 class CostAmount(BaseModel):
@@ -378,7 +433,7 @@ class ProviderEnvelope(BaseModel):
     capability: str = Field(min_length=1, max_length=128)
     schema_version: str = Field(min_length=1, max_length=128)
     request_id: str | None = Field(default=None, max_length=256)
-    collected_at: AwareDatetime
+    collected_at: UtcDatetime
     parameters_summary: dict[str, Any] = Field(default_factory=dict)
     raw_payload_reference: str = Field(min_length=1, max_length=1024)
     estimated_cost: CostAmount | None = None
@@ -394,7 +449,7 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from pir.core.contracts.enums import CandidateKind, ContentType
-from pir.core.contracts.provider import AwareDatetime, ProviderEnvelope
+from pir.core.contracts.provider import ProviderEnvelope, UtcDatetime
 
 
 class CandidateBase(BaseModel):
@@ -410,7 +465,7 @@ class EventCandidate(CandidateBase):
     title: str = Field(min_length=1)
     summary: str | None = None
     category: str | None = None
-    observed_at: AwareDatetime
+    observed_at: UtcDatetime
 
 
 class ContentCandidate(CandidateBase):
@@ -420,7 +475,7 @@ class ContentCandidate(CandidateBase):
     title: str | None = None
     description: str | None = None
     author_external_id: str | None = None
-    published_at: AwareDatetime | None = None
+    published_at: UtcDatetime | None = None
     interaction_metrics: dict[str, int | float | None] = Field(default_factory=dict)
 
 
@@ -455,11 +510,10 @@ from pir.core.contracts.candidates import (
     ProviderResult,
 )
 from pir.core.contracts.enums import CandidateKind, ContentType, JobStatus, ToolCallStatus
-from pir.core.contracts.provider import AwareDatetime, CostAmount, ProviderEnvelope
+from pir.core.contracts.provider import CostAmount, ProviderEnvelope, UtcDatetime
 
 __all__ = [
     "AccountCandidate",
-    "AwareDatetime",
     "Candidate",
     "CandidateKind",
     "ContentCandidate",
@@ -470,6 +524,7 @@ __all__ = [
     "ProviderEnvelope",
     "ProviderResult",
     "ToolCallStatus",
+    "UtcDatetime",
 ]
 ```
 
@@ -481,7 +536,7 @@ Run:
 uv run pytest backend/tests/unit/core/test_provider_contracts.py -q
 ```
 
-Expected: `4 passed`.
+Expected: `8 passed`.
 
 - [ ] **Step 6: Commit**
 
