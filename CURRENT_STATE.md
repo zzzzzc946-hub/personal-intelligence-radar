@@ -24,6 +24,7 @@ No production application code exists yet. No external paid calls, purchases, cl
 - Accepted ADR 0003: canonical contract datetimes require UTC offset zero; Provider adapters perform source-time conversion before contract construction.
 - Accepted ADR 0004: shared SQLite status columns persist lowercase string values and require real persistence round-trip contract tests.
 - Accepted ADR 0005: Alembic revision IDs, file names, stored version values, and downstream migration references must match exactly.
+- Accepted ADR 0006: Starlette TestClient uses `httpx2`; dependency declarations and `uv.lock` are committed atomically.
 
 ## Active Workstream Evidence
 

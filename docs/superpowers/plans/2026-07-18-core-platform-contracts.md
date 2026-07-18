@@ -92,7 +92,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-  "httpx>=0.28,<1",
+  "httpx2>=2,<3",
   "mypy>=1.16,<2",
   "pytest>=8,<10",
   "pytest-cov>=6,<8",
@@ -1194,6 +1194,8 @@ git commit -m "feat: add initial database migration"
 ### Task 5: FastAPI App, Health, And OpenAPI Contract
 
 **Files:**
+- Modify: `pyproject.toml`
+- Create or update: `uv.lock`
 - Create: `backend/src/pir/api/__init__.py`
 - Create: `backend/src/pir/api/dependencies.py`
 - Create: `backend/src/pir/api/routes/__init__.py`
@@ -1204,7 +1206,7 @@ git commit -m "feat: add initial database migration"
 
 **Interfaces:**
 - Consumes: `Settings`, SQLite engine
-- Produces: `create_app()`, `GET /api/v1/health`, OpenAPI schema
+- Produces: reproducible TestClient dependency graph, `create_app()`, `GET /api/v1/health`, OpenAPI schema
 
 - [ ] **Step 1: Write failing API tests**
 
@@ -1341,22 +1343,41 @@ app = create_app()
 # backend/src/pir/api/routes/__init__.py
 ```
 
-- [ ] **Step 4: Run API tests**
+- [ ] **Step 4: Install the supported TestClient dependency**
+
+Replace the legacy development dependency with:
+
+```toml
+"httpx2>=2,<3",
+```
+
+Then update and verify the lockfile:
+
+```bash
+uv sync --all-groups
+uv lock --check
+uv run python -c "import httpx2; print(httpx2.__version__)"
+```
+
+Expected: `httpx2` imports successfully and the lockfile matches
+`pyproject.toml`.
+
+- [ ] **Step 5: Run warning-free API tests**
 
 Run:
 
 ```bash
 uv run pytest \
   backend/tests/integration/api/test_health.py \
-  backend/tests/contract/test_openapi.py -q
+  backend/tests/contract/test_openapi.py -q -W error
 ```
 
-Expected: `2 passed`.
+Expected: `2 passed` with no warnings.
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 6: Commit**
 
 ```bash
-git add backend/src/pir/api backend/src/pir/main.py backend/tests/integration/api backend/tests/contract
+git add pyproject.toml uv.lock backend/src/pir/api backend/src/pir/main.py backend/tests/integration/api backend/tests/contract
 git commit -m "feat: add application health api"
 ```
 
@@ -1459,6 +1480,7 @@ git commit -m "test: add provider contract fixtures"
 **Files:**
 - Create: `.env.example`
 - Modify: `README.md`
+- Verify only: `uv.lock`
 - Do not modify: `CURRENT_STATE.md`
 - Do not modify: `NEXT_STEPS.md`
 
@@ -1528,7 +1550,7 @@ Expected:
 - [ ] **Step 5: Commit documentation**
 
 ```bash
-git add .env.example README.md uv.lock
+git add .env.example README.md
 git commit -m "docs: add backend development workflow"
 ```
 
