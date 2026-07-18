@@ -77,8 +77,20 @@ No production application code exists yet. No external paid calls, purchases, cl
 - Task 5 review is approved with no Critical or Important findings.
 - Task 5's net scope contains the API implementation, API tests,
   `pyproject.toml`, and the atomically committed `uv.lock`.
+- Task 6 provider fixture commit:
+  `6e09e1b01f921548bee6908ab577b32d427f8bd5`.
+- Verified from the workstream checkout on 2026-07-18:
+  the contract suite returned `4 passed in 0.25s` with warnings treated as
+  errors; Ruff check passed; Ruff reported one file already formatted; all
+  three JSON fixtures passed `jq` parsing.
+- Task 6 net scope is exactly four files: one contract test and three Provider
+  result fixtures. No production code or protected project-control documents
+  changed.
+- Task 6 review is approved with no Critical or Important findings. The
+  fixtures preserve UTC `Z` timestamps, ProviderResult discrimination, and
+  exclusion of `provider_fields` from JSON serialization.
 - These workstream commits have not yet been merged into `main`.
-- Workstream `01` is continuing with Task 6.
+- Workstream `01` is continuing with Task 7.
 
 ## Local Environment
 
