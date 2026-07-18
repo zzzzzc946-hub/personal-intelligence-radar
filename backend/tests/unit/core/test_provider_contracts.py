@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta, timezone
 from decimal import Decimal
 
 import pytest
@@ -54,7 +54,22 @@ def test_provider_result_accepts_discriminated_candidates() -> None:
     ]
 
 
-def test_provider_envelope_requires_timezone_aware_datetime() -> None:
+def test_provider_result_parses_raw_discriminated_candidate_dict() -> None:
+    result = ProviderResult(
+        envelope=envelope(),
+        candidates=[
+            {
+                "kind": "event",
+                "title": "Raw event",
+                "observed_at": "2026-07-18T08:00:00Z",
+            }
+        ],
+    )
+
+    assert isinstance(result.candidates[0], EventCandidate)
+
+
+def test_provider_envelope_rejects_naive_datetime() -> None:
     with pytest.raises(ValidationError):
         ProviderEnvelope(
             provider="rss",
@@ -66,12 +81,51 @@ def test_provider_envelope_requires_timezone_aware_datetime() -> None:
         )
 
 
-def test_event_candidate_requires_timezone_aware_datetime() -> None:
+def test_event_candidate_rejects_naive_datetime() -> None:
     with pytest.raises(ValidationError):
         EventCandidate(
             title="Naive event",
             observed_at=datetime(2026, 7, 18, 8, 0),
         )
+
+
+def test_contract_datetime_rejects_non_utc_offset() -> None:
+    with pytest.raises(ValidationError):
+        ProviderEnvelope(
+            provider="rss",
+            platform="rss",
+            capability="poll",
+            schema_version="1",
+            collected_at=datetime(
+                2026,
+                7,
+                18,
+                16,
+                0,
+                tzinfo=timezone(timedelta(hours=8)),
+            ),
+            raw_payload_reference="raw/rss.json",
+        )
+
+
+def test_candidate_rejects_extra_fields() -> None:
+    with pytest.raises(ValidationError):
+        EventCandidate(
+            title="Unexpected field",
+            observed_at=datetime(2026, 7, 18, 8, 0, tzinfo=UTC),
+            unexpected="blocked",
+        )
+
+
+def test_provider_fields_are_excluded_from_serialization() -> None:
+    candidate = EventCandidate(
+        title="Provider detail",
+        observed_at=datetime(2026, 7, 18, 8, 0, tzinfo=UTC),
+        provider_fields={"source_rank": 7},
+    )
+
+    assert candidate.provider_fields == {"source_rank": 7}
+    assert "provider_fields" not in candidate.model_dump()
 
 
 def test_cost_amount_rejects_float() -> None:

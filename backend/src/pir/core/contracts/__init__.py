@@ -6,11 +6,10 @@ from pir.core.contracts.candidates import (
     ProviderResult,
 )
 from pir.core.contracts.enums import CandidateKind, ContentType, JobStatus, ToolCallStatus
-from pir.core.contracts.provider import AwareDatetime, CostAmount, ProviderEnvelope
+from pir.core.contracts.provider import CostAmount, ProviderEnvelope, UtcDatetime
 
 __all__ = [
     "AccountCandidate",
-    "AwareDatetime",
     "Candidate",
     "CandidateKind",
     "ContentCandidate",
@@ -21,4 +20,5 @@ __all__ = [
     "ProviderEnvelope",
     "ProviderResult",
     "ToolCallStatus",
+    "UtcDatetime",
 ]

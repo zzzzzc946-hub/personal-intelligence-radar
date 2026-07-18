@@ -1,17 +1,17 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Annotated, Any
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
 
-def require_aware_datetime(value: datetime) -> datetime:
-    if value.tzinfo is None or value.utcoffset() is None:
-        raise ValueError("datetime must be timezone-aware")
+def require_utc_datetime(value: datetime) -> datetime:
+    if value.tzinfo is None or value.utcoffset() != timedelta(0):
+        raise ValueError("datetime must have UTC offset zero")
     return value
 
 
-AwareDatetime = Annotated[datetime, AfterValidator(require_aware_datetime)]
+UtcDatetime = Annotated[datetime, AfterValidator(require_utc_datetime)]
 
 
 class CostAmount(BaseModel):
@@ -29,7 +29,7 @@ class ProviderEnvelope(BaseModel):
     capability: str = Field(min_length=1, max_length=128)
     schema_version: str = Field(min_length=1, max_length=128)
     request_id: str | None = Field(default=None, max_length=256)
-    collected_at: AwareDatetime
+    collected_at: UtcDatetime
     parameters_summary: dict[str, Any] = Field(default_factory=dict)
     raw_payload_reference: str = Field(min_length=1, max_length=1024)
     estimated_cost: CostAmount | None = None

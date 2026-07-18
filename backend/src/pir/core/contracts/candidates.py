@@ -3,7 +3,7 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from pir.core.contracts.enums import CandidateKind, ContentType
-from pir.core.contracts.provider import AwareDatetime, ProviderEnvelope
+from pir.core.contracts.provider import ProviderEnvelope, UtcDatetime
 
 
 class CandidateBase(BaseModel):
@@ -19,7 +19,7 @@ class EventCandidate(CandidateBase):
     title: str = Field(min_length=1)
     summary: str | None = None
     category: str | None = None
-    observed_at: AwareDatetime
+    observed_at: UtcDatetime
 
 
 class ContentCandidate(CandidateBase):
@@ -29,7 +29,7 @@ class ContentCandidate(CandidateBase):
     title: str | None = None
     description: str | None = None
     author_external_id: str | None = None
-    published_at: AwareDatetime | None = None
+    published_at: UtcDatetime | None = None
     interaction_metrics: dict[str, int | float | None] = Field(default_factory=dict)
 
 
