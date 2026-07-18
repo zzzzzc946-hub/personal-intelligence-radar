@@ -63,8 +63,22 @@ No production application code exists yet. No external paid calls, purchases, cl
 - Task 4 review is approved with no findings.
 - The one-time correction of the old empty local runtime database version was
   local state maintenance and introduced no tracked source change.
+- Task 5 API and OpenAPI commit:
+  `2b499ae136ef05c5f9051325a16476a25bb1a6ed`.
+- ADR 0006 TestClient dependency and atomic lockfile commit:
+  `679454e4fccadedd0f6af645067b922f156426cd`.
+- ADR 0007 exception-safe lifespan commit:
+  `26e88241846deba0249cdd96dfa0c85d298eaaad`.
+- Verified from the workstream checkout on 2026-07-18:
+  `uv sync --all-groups` and `uv lock --check` passed; the API and OpenAPI
+  suite returned `3 passed in 0.57s` with warnings treated as errors; Ruff
+  passed with seven files already formatted; mypy found no issues in five
+  source files.
+- Task 5 review is approved with no Critical or Important findings.
+- Task 5's net scope contains the API implementation, API tests,
+  `pyproject.toml`, and the atomically committed `uv.lock`.
 - These workstream commits have not yet been merged into `main`.
-- Workstream `01` is continuing with Task 5.
+- Workstream `01` is continuing with Task 6.
 
 ## Local Environment
 
