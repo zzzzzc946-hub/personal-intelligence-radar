@@ -23,6 +23,20 @@ No production application code exists yet. No external paid calls, purchases, cl
 - Started implementation only in `01`; workstreams `02` through `08` confirmed their boundaries and are waiting at their plan gates.
 - Accepted ADR 0003: canonical contract datetimes require UTC offset zero; Provider adapters perform source-time conversion before contract construction.
 
+## Active Workstream Evidence
+
+### Workstream 01
+
+- Task 2 shared Provider contracts are implemented on branch `codex/module-01-core-platform`.
+- Initial contract commit: `e535b16`.
+- ADR 0003 correction commit: `14a1268143bda27a07cc022db93700cd2d3bbd00`.
+- Verified from the workstream checkout on 2026-07-18:
+  `uv run pytest backend/tests/unit/core/test_provider_contracts.py -q`
+  returned `8 passed in 0.01s`.
+- Task 2 review is approved with no Critical or Important findings.
+- These commits are workstream evidence only and have not yet been merged into `main`.
+- Workstream `01` is continuing with Task 3.
+
 ## Local Environment
 
 Observed on 2026-07-17:
@@ -63,6 +77,6 @@ The project will use an isolated Python 3.12 environment managed by `uv`; it wil
 
 ## Test State
 
-Workstream `01` is responsible for creating the first application tests. The
-project-control worktree currently contains only verified documentation and
-generated inventories.
+Workstream `01` has eight passing Task 2 contract tests in its isolated branch.
+The project-control `main` branch still contains documentation and generated
+inventories only until the complete Wave 1 review and merge gate is satisfied.
