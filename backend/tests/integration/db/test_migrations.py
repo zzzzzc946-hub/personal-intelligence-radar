@@ -20,7 +20,7 @@ def test_initial_migration_round_trips_shared_schema(tmp_path: Path) -> None:
         "jobs",
     }
 
-    command.upgrade(config, "head")
+    command.upgrade(config, "0001_shared_core")
 
     assert set(inspect(engine).get_table_names()) == expected_tables
     with engine.connect() as connection:
@@ -34,7 +34,7 @@ def test_initial_migration_round_trips_shared_schema(tmp_path: Path) -> None:
         version_rows = connection.execute(text("SELECT COUNT(*) FROM alembic_version")).scalar_one()
     assert version_rows == 0
 
-    command.upgrade(config, "head")
+    command.upgrade(config, "0001_shared_core")
 
     inspector = inspect(engine)
     assert set(inspector.get_table_names()) == expected_tables
