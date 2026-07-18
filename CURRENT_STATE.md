@@ -4,7 +4,7 @@ Last updated: 2026-07-18
 
 ## Status
 
-`Phase 0 Wave 1 implementation active`
+`Phase 0 Wave 1 workstream 01 ready to merge`
 
 No production application code exists yet. No external paid calls, purchases, cloud resources, or API credits have been created by this project.
 
@@ -89,8 +89,24 @@ No production application code exists yet. No external paid calls, purchases, cl
 - Task 6 review is approved with no Critical or Important findings. The
   fixtures preserve UTC `Z` timestamps, ProviderResult discrimination, and
   exclusion of `provider_fields` from JSON serialization.
+- Task 7 backend workflow documentation commit:
+  `14f608d7792d3f3da09a251615e391dd226e7646`.
+- Task 7 final branch status correction commit:
+  `1b6e9fa60717cd38d3d4c8243016f1e87329be00`.
+- Final workstream `01` HEAD is
+  `1b6e9fa60717cd38d3d4c8243016f1e87329be00`, based on
+  `99c7864f32ff9710e228ce74f05c9064b5dc5dab`, with 40 changed files.
+- Final independent verification on 2026-07-18:
+  `uv lock --check`, Ruff check/format, and mypy passed; `21 passed` with 99%
+  coverage; Alembic reported `0001_shared_core (head)` with no new operations;
+  the live health endpoint returned HTTP 200 with application and database
+  status `ok`; the API shut down cleanly.
+- Workstream `01` final review is approved with no Critical or Important
+  findings and is ready for a separate merge review.
+- Workstream `01` remains unmerged and unpushed; its worktree is intentionally
+  retained for review.
 - These workstream commits have not yet been merged into `main`.
-- Workstream `01` is continuing with Task 7.
+- Workstream `01` implementation is complete pending merge.
 
 ## Local Environment
 
@@ -129,6 +145,9 @@ The project will use an isolated Python 3.12 environment managed by `uv`; it wil
 - TikHub's pinned OpenAPI contains one operation whose `tags` array repeats the same tag. Inventory generation must deduplicate tags per operation.
 - TrendRadar's MCP is a useful interface, but its long-term compatibility must be contract-tested before adoption.
 - No live Provider validation has been performed.
+- Alembic CLI currently uses the approved `alembic.ini` URL; if future workflows
+  allow a non-default `PIR_DATABASE_URL`, the migration command must explicitly
+  consume the same environment value.
 
 ## Test State
 
