@@ -6,7 +6,9 @@ Personal Intelligence Radar 是一个本地优先、来源可追溯、成本可�
 
 ## 当前阶段
 
-项目处于 `Phase 0: 外部能力与架构验证`。当前只建立设计、能力清单、许可证边界和验证计划，不宣称任何业务功能已经实现。
+项目处于 `Phase 0: 外部能力与架构验证`。Wave 1 已落地配置、统一 Provider
+合同、SQLite/Alembic 持久化底座和健康检查 API；Provider 接入、发现、归一化、
+去重、知识库、评分、调度和摄取等业务模块尚未实现，不宣称端到端业务流程可用。
 
 详见：
 
@@ -37,6 +39,35 @@ Personal Intelligence Radar 是一个本地优先、来源可追溯、成本可�
 - Search: SQLite FTS5
 - Packaging: Docker Compose 和 Windows 本地启动脚本
 - Future option: Tauri desktop shell
+
+## Backend 开发
+
+准备 Python、依赖和本地环境配置：
+
+```bash
+uv python install 3.12
+uv sync --all-groups
+cp .env.example .env
+uv run alembic upgrade head
+```
+
+启动本地 API：
+
+```bash
+uv run uvicorn pir.main:app --app-dir backend/src --host 127.0.0.1 --port 8765
+```
+
+健康检查：
+
+```bash
+curl --fail http://127.0.0.1:8765/api/v1/health
+```
+
+运行测试：
+
+```bash
+uv run pytest backend/tests -q
+```
 
 ## 开源与许可证
 

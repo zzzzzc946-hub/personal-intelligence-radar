@@ -1,0 +1,31 @@
+{
+  "envelope": {
+    "provider": "trendradar",
+    "platform": "cross-platform",
+    "capability": "trend-monitoring",
+    "schema_version": "2026-07-18",
+    "request_id": "redacted-trendradar-request",
+    "collected_at": "2026-07-18T08:00:00Z",
+    "parameters_summary": {
+      "region": "global"
+    },
+    "raw_payload_reference": "fixtures/raw/trendradar_event.json",
+    "estimated_cost": null,
+    "actual_cost": null
+  },
+  "candidates": [
+    {
+      "kind": "event",
+      "external_id": "trendradar-event-001",
+      "title": "AI agent workflows gain developer attention",
+      "summary": "A representative macro trend event.",
+      "category": "technology",
+      "observed_at": "2026-07-18T07:55:00Z",
+      "source_url": "https://example.com/trends/ai-agent-workflows",
+      "provider_fields": {
+        "source_rank": 3
+      }
+    }
+  ],
+  "warnings": []
+}

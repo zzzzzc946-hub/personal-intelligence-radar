@@ -1,0 +1,29 @@
+{
+  "envelope": {
+    "provider": "qveris",
+    "platform": "x",
+    "capability": "account-search",
+    "schema_version": "2026-07",
+    "request_id": "redacted-qveris-request",
+    "collected_at": "2026-07-18T08:10:00Z",
+    "parameters_summary": {
+      "query": "AI research"
+    },
+    "raw_payload_reference": "fixtures/raw/qveris_account.json",
+    "estimated_cost": null,
+    "actual_cost": null
+  },
+  "candidates": [
+    {
+      "kind": "account",
+      "platform_account_id": "x-account-001",
+      "display_name": "Example AI Researcher",
+      "profile_url": "https://example.com/x/x-account-001",
+      "source_url": "https://example.com/x/x-account-001",
+      "provider_fields": {
+        "followers_count": 42000
+      }
+    }
+  ],
+  "warnings": []
+}
