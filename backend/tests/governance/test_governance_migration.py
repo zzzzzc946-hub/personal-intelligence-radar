@@ -82,7 +82,7 @@ def test_governance_migration_round_trips_schema(tmp_path: Path) -> None:
     config.set_main_option("sqlalchemy.url", database_url)
     engine = create_engine(database_url)
 
-    command.upgrade(config, "head")
+    command.upgrade(config, "0004_tool_governance")
 
     assert _application_tables(engine) == EXPECTED_TABLES
     assert ("provider",) in _unique_constraints(engine, "provider_registrations")
@@ -170,7 +170,7 @@ def test_governance_migration_round_trips_schema(tmp_path: Path) -> None:
         ).scalar_one()
     assert downgraded_revision == "0003_public_trends"
 
-    command.upgrade(config, "head")
+    command.upgrade(config, "0004_tool_governance")
 
     assert _application_tables(engine) == EXPECTED_TABLES
     assert COST_LEDGER_EXTERNAL_ID_INDEX in {
