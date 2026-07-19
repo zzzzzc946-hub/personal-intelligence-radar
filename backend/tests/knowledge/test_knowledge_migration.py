@@ -25,7 +25,7 @@ def test_knowledge_profile_migration_round_trips_schema(tmp_path: Path) -> None:
         "profile_drafts",
     }
 
-    command.upgrade(config, "head")
+    command.upgrade(config, "0002_knowledge_profile")
 
     application_tables = {
         name for name in inspect(engine).get_table_names() if not name.startswith("knowledge_fts_")
@@ -76,7 +76,7 @@ def test_knowledge_profile_migration_round_trips_schema(tmp_path: Path) -> None:
         "jobs",
     }
 
-    command.upgrade(config, "head")
+    command.upgrade(config, "0002_knowledge_profile")
 
     reupgraded_tables = {
         name for name in inspect(engine).get_table_names() if not name.startswith("knowledge_fts_")
