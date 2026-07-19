@@ -4,6 +4,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 
+from pir.api.routes.governance import router as governance_router
 from pir.api.routes.health import router as health_router
 from pir.api.routes.knowledge import router as knowledge_router
 from pir.api.routes.trends import router as trends_router
@@ -33,7 +34,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         version="0.1.0",
         lifespan=lifespan,
     )
+    app.state.settings = resolved_settings
     app.include_router(health_router, prefix="/api/v1")
+    app.include_router(governance_router, prefix="/api/v1")
     app.include_router(knowledge_router, prefix="/api/v1")
     app.include_router(trends_router, prefix="/api/v1")
     return app

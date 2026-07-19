@@ -3,7 +3,18 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import JSON, DateTime, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint
+from sqlalchemy import (
+    JSON,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    UniqueConstraint,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from pir.core.contracts import JobStatus, ToolCallStatus
@@ -36,6 +47,7 @@ class ToolCallModel(Base):
         ForeignKey("raw_payloads.id"), nullable=True
     )
     provider: Mapped[str] = mapped_column(String(64), index=True)
+    tool_id: Mapped[str | None] = mapped_column(String(256), nullable=True, index=True)
     platform: Mapped[str] = mapped_column(String(64), index=True)
     capability: Mapped[str] = mapped_column(String(128), index=True)
     status: Mapped[str] = mapped_column(
@@ -59,6 +71,14 @@ class ToolCallModel(Base):
 
 class CostLedgerModel(Base):
     __tablename__ = "cost_ledger"
+    __table_args__ = (
+        Index(
+            "uq_cost_ledger_external_id",
+            "external_ledger_id",
+            unique=True,
+            sqlite_where=text("external_ledger_id IS NOT NULL"),
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     workspace_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("workspaces.id"), index=True)
@@ -69,7 +89,7 @@ class CostLedgerModel(Base):
     cost_type: Mapped[str] = mapped_column(String(32))
     amount: Mapped[Decimal] = mapped_column(Numeric(20, 8))
     unit: Mapped[str] = mapped_column(String(32))
-    external_ledger_id: Mapped[str | None] = mapped_column(String(256), index=True, nullable=True)
+    external_ledger_id: Mapped[str | None] = mapped_column(String(256), nullable=True)
     recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
 
