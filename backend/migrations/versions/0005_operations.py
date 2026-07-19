@@ -32,9 +32,7 @@ def upgrade() -> None:
         sa.Column("next_attempt_at", sa.DateTime(timezone=True), nullable=True),
         sa.ForeignKeyConstraint(["job_id"], ["jobs.id"]),
         sa.PrimaryKeyConstraint("id"),
-        sa.UniqueConstraint(
-            "job_id", "attempt_number", name="uq_job_attempts_job_attempt"
-        ),
+        sa.UniqueConstraint("job_id", "attempt_number", name="uq_job_attempts_job_attempt"),
     )
     op.create_index("ix_job_attempts_job_id", "job_attempts", ["job_id"], unique=False)
     op.create_index("ix_job_attempts_outcome", "job_attempts", ["outcome"], unique=False)
@@ -53,9 +51,7 @@ def upgrade() -> None:
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
         sa.ForeignKeyConstraint(["job_id"], ["jobs.id"]),
         sa.PrimaryKeyConstraint("id"),
-        sa.UniqueConstraint(
-            "job_id", "checkpoint_key", name="uq_job_checkpoints_job_checkpoint"
-        ),
+        sa.UniqueConstraint("job_id", "checkpoint_key", name="uq_job_checkpoints_job_checkpoint"),
     )
     op.create_index("ix_job_checkpoints_job_id", "job_checkpoints", ["job_id"], unique=False)
 
