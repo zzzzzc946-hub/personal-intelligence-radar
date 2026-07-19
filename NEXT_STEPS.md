@@ -4,9 +4,9 @@ Last updated: 2026-07-18
 
 ## Immediate Gate
 
-1. Synchronize the dedicated `03` worktree from `main@ac41781` and execute the committed Public Trends plan.
-2. Create `0003_public_trends` with `down_revision="0002_knowledge_profile"`; do not create a second Alembic head.
-3. Keep migration workstreams `05` and `07` gated until their immediate predecessor is merged.
+1. Synchronize the dedicated `05` worktree from `main@98d885b` and execute the committed Tool Governance plan.
+2. Create `0004_tool_governance` with `down_revision="0003_public_trends"`; do not create a second Alembic head.
+3. Keep migration workstream `07` gated until `0004_tool_governance` is merged.
 4. Keep workstreams `04`, `06`, and `08` at their dependency gates.
 5. Use the merged OpenAPI and persistence contracts as the only Wave 2 integration boundary.
 

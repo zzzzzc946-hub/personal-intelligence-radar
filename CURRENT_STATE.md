@@ -4,7 +4,7 @@ Last updated: 2026-07-18
 
 ## Status
 
-`Phase 0 Workstream 02 merged; Workstream 03 is next`
+`Phase 0 Workstreams 02-03 merged; Workstream 05 is next`
 
 A runnable local backend baseline now exists. No external paid calls, purchases,
 cloud resources, or API credits have been created by this project.
@@ -21,8 +21,9 @@ cloud resources, or API credits have been created by this project.
 - Received written approval for the project design baseline.
 - Added the Phase 0 program plan and the detailed Wave 1 Core Platform plan.
 - Created isolated Codex worktree tasks `01` through `08` from plan commit `99c7864`.
-- Merged workstreams `01` and `02`; workstream `03` is the next migration
-  owner, while `04` through `08` remain at their dedicated dependency gates.
+- Merged workstreams `01`, `02`, and `03`; workstream `05` is the next
+  migration owner, while `04`, `06`, `07`, and `08` remain at their dedicated
+  dependency gates.
 - Accepted ADR 0003: canonical contract datetimes require UTC offset zero; Provider adapters perform source-time conversion before contract construction.
 - Accepted ADR 0004: shared SQLite status columns persist lowercase string values and require real persistence round-trip contract tests.
 - Accepted ADR 0005: Alembic revision IDs, file names, stored version values, and downstream migration references must match exactly.
@@ -141,6 +142,30 @@ cloud resources, or API credits have been created by this project.
   Markdown has no write, move, rename, or delete path, and no external or paid
   call was performed.
 
+### Workstream 03
+
+- Workstream `03` final feature commits:
+  `3dd6f08aba42b9bf2f84bdcc8bf56483b1aa926c`,
+  `167c08501239051d0e8df68d9f85463b0b47667b`,
+  `7b023bd9fe49d6aa84064579145cfca2d90cc402`, and
+  `15cd6e388266905bcdbd44c98108dc2f2c63b0e9`.
+- The branch was synchronized with the 00 Core test compatibility fix
+  `ddedbfa78e25f59f42c3e454d744b3eeb0db016d` and merged locally with merge
+  commit `98d885bcba3804c828d71ea61ff15da912d66424`.
+- Workstream `03` adds the `0003_public_trends` migration, TrendRadar HTTP
+  MCP and read-only export adapters, NewsNow and RSS/Atom adapters, raw
+  observation ingestion, rank history, Sidecar health, and local trend API
+  routes.
+- TrendRadar remains an independent GPL-3.0 Sidecar; no TrendRadar source was
+  copied, vendored, imported, or modified. Tests use injected transports and
+  fixtures only.
+- Post-merge verification on 2026-07-19: `53 passed` with warnings treated as
+  errors; Ruff check/format, mypy, `uv lock --check`, Alembic upgrade/current,
+  and Alembic drift check passed. Current head is
+  `0003_public_trends`.
+- Workstream `03` final review found no Critical or Important issues and did
+  not modify protected project-state documents, Core contracts, or 02 files.
+
 ## Local Environment
 
 Observed on 2026-07-17:
@@ -184,7 +209,7 @@ The project will use an isolated Python 3.12 environment managed by `uv`; it wil
 
 ## Test State
 
-The current `main` backend baseline has `38 passed`, clean Ruff check/format,
+The current `main` backend baseline has `53 passed`, clean Ruff check/format,
 clean mypy, a valid lockfile, Alembic revision
-`0002_knowledge_profile (head)`, and no migration drift. Workstream `03` must
-create `0003_public_trends` from this merged revision.
+`0003_public_trends (head)`, and no migration drift. Workstream `05` must
+create `0004_tool_governance` from this merged revision.

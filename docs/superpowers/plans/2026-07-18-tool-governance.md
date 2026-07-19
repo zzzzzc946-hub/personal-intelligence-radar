@@ -10,7 +10,7 @@
 
 ## Global Constraints
 
-- Starting `main` baseline: `d29f8f6`.
+- Starting `main` baseline: `98d885bcba3804c828d71ea61ff15da912d66424`.
 - No real QVeris or paid Provider call in tests.
 - Cost amounts use `Decimal`; floats are rejected at every public boundary.
 - Budget reservation occurs before an external call; settlement is idempotent.
