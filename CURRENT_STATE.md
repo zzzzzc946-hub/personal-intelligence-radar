@@ -4,7 +4,7 @@ Last updated: 2026-07-18
 
 ## Status
 
-`Phase 0 Workstreams 02-03 merged; Workstream 05 is next`
+`Phase 0 Workstreams 02-03-05 merged; Workstream 07 is next`
 
 A runnable local backend baseline now exists. No external paid calls, purchases,
 cloud resources, or API credits have been created by this project.
@@ -21,8 +21,8 @@ cloud resources, or API credits have been created by this project.
 - Received written approval for the project design baseline.
 - Added the Phase 0 program plan and the detailed Wave 1 Core Platform plan.
 - Created isolated Codex worktree tasks `01` through `08` from plan commit `99c7864`.
-- Merged workstreams `01`, `02`, and `03`; workstream `05` is the next
-  migration owner, while `04`, `06`, `07`, and `08` remain at their dedicated
+- Merged workstreams `01`, `02`, `03`, and `05`; workstream `07` is the next
+  migration owner, while `04`, `06`, and `08` remain at their dedicated
   dependency gates.
 - Accepted ADR 0003: canonical contract datetimes require UTC offset zero; Provider adapters perform source-time conversion before contract construction.
 - Accepted ADR 0004: shared SQLite status columns persist lowercase string values and require real persistence round-trip contract tests.
@@ -166,6 +166,28 @@ cloud resources, or API credits have been created by this project.
 - Workstream `03` final review found no Critical or Important issues and did
   not modify protected project-state documents, Core contracts, or 02 files.
 
+### Workstream 05
+
+- Workstream `05` final HEAD:
+  `7e4f177e980cf7bb6f8ba384f515aa26702cb050`.
+- Task commits cover governance persistence and tool identity correction,
+  Provider registry, budget/audit/UoW, optional QVeris degradation, and
+  first-class ToolCall `tool_id`; the 03 migration-test compatibility fix was
+  integrated as `751f2f1` without modifying the 03 implementation.
+- Workstream `05` was merged locally into `main` with merge commit
+  `cd466780261b8a6e6fa5b04e6ae21a81f133432d`.
+- The merged module provides deterministic capability selection, Decimal-only
+  budget admission, durable ToolCall audit, idempotent settlement, SQLite
+  admission serialization, QVeris degraded health, and loopback-only local
+  governance routes.
+- Post-merge verification on 2026-07-20: `114 passed` with warnings treated
+  as errors; Ruff check/format, mypy, and fresh SQLite migration upgrade/check
+  passed. Current head is `0004_tool_governance`.
+- Tool identity is first-class on ToolCall; tool mismatch fails durably before
+  settlement. No live QVeris, paid call, credential, or automatic credit
+  purchase was used.
+- Workstream `05` final review found no Critical, Important, P1, or P2 issues.
+
 ## Local Environment
 
 Observed on 2026-07-17:
@@ -209,7 +231,7 @@ The project will use an isolated Python 3.12 environment managed by `uv`; it wil
 
 ## Test State
 
-The current `main` backend baseline has `53 passed`, clean Ruff check/format,
+The current `main` backend baseline has `114 passed`, clean Ruff check/format,
 clean mypy, a valid lockfile, Alembic revision
-`0003_public_trends (head)`, and no migration drift. Workstream `05` must
-create `0004_tool_governance` from this merged revision.
+`0004_tool_governance (head)`, and no migration drift. Workstream `07` must
+create `0005_operations` from this merged revision.

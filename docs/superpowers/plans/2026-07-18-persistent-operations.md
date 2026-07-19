@@ -10,7 +10,7 @@
 
 ## Global Constraints
 
-- Starting `main` baseline: `d29f8f6`.
+- Starting `main` baseline: `cd466780261b8a6e6fa5b04e6ae21a81f133432d`.
 - Only local durable SQLite state is used.
 - Job claims are atomic and lease-based.
 - Every retry decision records a reason and next attempt time.
