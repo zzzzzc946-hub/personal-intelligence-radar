@@ -8,9 +8,11 @@ from sqlalchemy import (
     Boolean,
     DateTime,
     ForeignKey,
+    Index,
     Numeric,
     String,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -43,11 +45,22 @@ class ProviderRegistrationModel(Base):
 class ProviderCapabilityModel(Base):
     __tablename__ = "provider_capabilities"
     __table_args__ = (
-        UniqueConstraint(
+        Index(
+            "uq_provider_capabilities_fixed_adapter",
             "registration_id",
             "platform",
             "capability",
-            name="uq_provider_capability",
+            unique=True,
+            sqlite_where=text("tool_id IS NULL"),
+        ),
+        Index(
+            "uq_provider_capabilities_tool_backed",
+            "registration_id",
+            "tool_id",
+            "platform",
+            "capability",
+            unique=True,
+            sqlite_where=text("tool_id IS NOT NULL"),
         ),
     )
 
@@ -56,6 +69,7 @@ class ProviderCapabilityModel(Base):
         ForeignKey("provider_registrations.id"),
         index=True,
     )
+    tool_id: Mapped[str | None] = mapped_column(String(256), nullable=True)
     platform: Mapped[str] = mapped_column(String(64), index=True)
     capability: Mapped[str] = mapped_column(String(128), index=True)
     estimated_cost_amount: Mapped[Decimal | None] = mapped_column(

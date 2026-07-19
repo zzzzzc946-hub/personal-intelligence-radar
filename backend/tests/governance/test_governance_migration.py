@@ -13,8 +13,12 @@ from pir.db.models import ToolCallModel, WorkspaceModel
 from pir.governance.models import (
     BudgetPolicyModel,
     CostReservationModel,
+    ProviderCapabilityModel,
     ProviderRegistrationModel,
 )
+
+FIXED_CAPABILITY_INDEX = "uq_provider_capabilities_fixed_adapter"
+TOOL_CAPABILITY_INDEX = "uq_provider_capabilities_tool_backed"
 
 GOVERNANCE_TABLES = {
     "provider_registrations",
@@ -77,11 +81,22 @@ def test_governance_migration_round_trips_schema(tmp_path: Path) -> None:
 
     assert _application_tables(engine) == EXPECTED_TABLES
     assert ("provider",) in _unique_constraints(engine, "provider_registrations")
-    assert (
+    capability_indexes = {
+        index["name"]: index for index in inspect(engine).get_indexes("provider_capabilities")
+    }
+    assert capability_indexes[FIXED_CAPABILITY_INDEX]["unique"] == 1
+    assert capability_indexes[FIXED_CAPABILITY_INDEX]["column_names"] == [
         "registration_id",
         "platform",
         "capability",
-    ) in _unique_constraints(engine, "provider_capabilities")
+    ]
+    assert capability_indexes[TOOL_CAPABILITY_INDEX]["unique"] == 1
+    assert capability_indexes[TOOL_CAPABILITY_INDEX]["column_names"] == [
+        "registration_id",
+        "tool_id",
+        "platform",
+        "capability",
+    ]
     assert ("idempotency_key",) in _unique_constraints(engine, "cost_reservations")
     assert ("workspace_id", "workspaces") in _foreign_keys(engine, "budget_policies")
     assert ("workspace_id", "workspaces") in _foreign_keys(engine, "cost_reservations")
@@ -89,7 +104,22 @@ def test_governance_migration_round_trips_schema(tmp_path: Path) -> None:
 
     with engine.connect() as connection:
         revision = connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+        partial_index_sql = {
+            name: sql
+            for name, sql in connection.execute(
+                text(
+                    "SELECT name, sql FROM sqlite_schema "
+                    "WHERE type = 'index' AND name IN (:fixed_name, :tool_name)"
+                ),
+                {
+                    "fixed_name": FIXED_CAPABILITY_INDEX,
+                    "tool_name": TOOL_CAPABILITY_INDEX,
+                },
+            )
+        }
     assert revision == "0004_tool_governance"
+    assert "where tool_id is null" in partial_index_sql[FIXED_CAPABILITY_INDEX].lower()
+    assert "where tool_id is not null" in partial_index_sql[TOOL_CAPABILITY_INDEX].lower()
 
     command.downgrade(config, "0003_public_trends")
 
@@ -180,6 +210,92 @@ def test_governance_models_persist_decimal_uuid_and_lowercase_statuses(
     assert loaded.workspace_id == workspace_id
     assert isinstance(loaded.workspace_id, uuid.UUID)
     assert loaded.reserved_amount == Decimal("0.12500000")
+
+
+def test_provider_capability_partial_unique_indexes_preserve_tool_identity(
+    tmp_path: Path,
+) -> None:
+    engine = build_engine(f"sqlite:///{tmp_path / 'provider-capabilities.db'}")
+    Base.metadata.create_all(engine)
+    session_factory = build_session_factory(engine)
+    registration_id = uuid.UUID("00000000-0000-0000-0000-000000000201")
+
+    with session_factory() as session:
+        session.add(
+            ProviderRegistrationModel(
+                id=registration_id,
+                provider="qveris",
+            )
+        )
+        session.flush()
+        session.add_all(
+            [
+                ProviderCapabilityModel(
+                    registration_id=registration_id,
+                    platform="public-web",
+                    capability="search",
+                    estimated_cost_amount=Decimal("0"),
+                    estimated_cost_unit="credits",
+                ),
+                ProviderCapabilityModel(
+                    registration_id=registration_id,
+                    tool_id="search-a",
+                    platform="public-web",
+                    capability="search",
+                    estimated_cost_amount=Decimal("1.00000000"),
+                    estimated_cost_unit="credits",
+                ),
+                ProviderCapabilityModel(
+                    registration_id=registration_id,
+                    tool_id="search-b",
+                    platform="public-web",
+                    capability="search",
+                    estimated_cost_amount=Decimal("2.00000000"),
+                    estimated_cost_unit="credits",
+                ),
+            ]
+        )
+        session.commit()
+
+    with engine.connect() as connection:
+        stored_tool_ids = (
+            connection.execute(
+                text(
+                    "SELECT tool_id FROM provider_capabilities "
+                    "ORDER BY tool_id IS NOT NULL, tool_id"
+                )
+            )
+            .scalars()
+            .all()
+        )
+    assert stored_tool_ids == [None, "search-a", "search-b"]
+
+    with session_factory() as session:
+        session.add(
+            ProviderCapabilityModel(
+                registration_id=registration_id,
+                platform="public-web",
+                capability="search",
+                estimated_cost_amount=Decimal("0"),
+                estimated_cost_unit="credits",
+            )
+        )
+        with pytest.raises(IntegrityError):
+            session.commit()
+
+    with session_factory() as session:
+        session.add(
+            ProviderCapabilityModel(
+                registration_id=registration_id,
+                tool_id="search-a",
+                platform="public-web",
+                capability="search",
+                estimated_cost_amount=Decimal("1.00000000"),
+                estimated_cost_unit="credits",
+            )
+        )
+        with pytest.raises(IntegrityError):
+            session.commit()
 
 
 def test_governance_models_reject_missing_workspace_foreign_key(tmp_path: Path) -> None:

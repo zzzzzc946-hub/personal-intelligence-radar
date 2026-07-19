@@ -50,6 +50,7 @@ def upgrade() -> None:
         "provider_capabilities",
         sa.Column("id", sa.Uuid(), nullable=False),
         sa.Column("registration_id", sa.Uuid(), nullable=False),
+        sa.Column("tool_id", sa.String(length=256), nullable=True),
         sa.Column("platform", sa.String(length=64), nullable=False),
         sa.Column("capability", sa.String(length=128), nullable=False),
         sa.Column("estimated_cost_amount", sa.Numeric(precision=20, scale=8), nullable=True),
@@ -61,12 +62,6 @@ def upgrade() -> None:
             ["provider_registrations.id"],
         ),
         sa.PrimaryKeyConstraint("id"),
-        sa.UniqueConstraint(
-            "registration_id",
-            "platform",
-            "capability",
-            name="uq_provider_capability",
-        ),
     )
     op.create_index(
         "ix_provider_capabilities_registration_id",
@@ -85,6 +80,20 @@ def upgrade() -> None:
         "provider_capabilities",
         ["capability"],
         unique=False,
+    )
+    op.create_index(
+        "uq_provider_capabilities_fixed_adapter",
+        "provider_capabilities",
+        ["registration_id", "platform", "capability"],
+        unique=True,
+        sqlite_where=sa.text("tool_id IS NULL"),
+    )
+    op.create_index(
+        "uq_provider_capabilities_tool_backed",
+        "provider_capabilities",
+        ["registration_id", "tool_id", "platform", "capability"],
+        unique=True,
+        sqlite_where=sa.text("tool_id IS NOT NULL"),
     )
     op.create_table(
         "budget_policies",
@@ -160,6 +169,16 @@ def downgrade() -> None:
     op.drop_table("budget_policies")
     op.drop_index("ix_provider_capabilities_capability", table_name="provider_capabilities")
     op.drop_index("ix_provider_capabilities_platform", table_name="provider_capabilities")
+    op.drop_index(
+        "uq_provider_capabilities_tool_backed",
+        table_name="provider_capabilities",
+        sqlite_where=sa.text("tool_id IS NOT NULL"),
+    )
+    op.drop_index(
+        "uq_provider_capabilities_fixed_adapter",
+        table_name="provider_capabilities",
+        sqlite_where=sa.text("tool_id IS NULL"),
+    )
     op.drop_index(
         "ix_provider_capabilities_registration_id",
         table_name="provider_capabilities",
