@@ -102,6 +102,7 @@ class ToolCallHistoryResponse(BaseModel):
     id: uuid.UUID
     workspace_id: uuid.UUID
     provider: str
+    tool_id: str | None
     platform: str
     capability: str
     status: str
@@ -244,6 +245,7 @@ def list_tool_calls(
             id=tool_call.id,
             workspace_id=tool_call.workspace_id,
             provider=tool_call.provider,
+            tool_id=tool_call.tool_id,
             platform=tool_call.platform,
             capability=tool_call.capability,
             status=tool_call.status,

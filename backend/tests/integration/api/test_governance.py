@@ -67,6 +67,7 @@ def _seed_governance(database_url: str) -> tuple[uuid.UUID, uuid.UUID]:
                 id=tool_call_id,
                 workspace_id=workspace_id,
                 provider="qveris",
+                tool_id="web-search",
                 platform="public-web",
                 capability="search",
                 status="failed",
@@ -127,6 +128,7 @@ def test_governance_read_routes_expose_health_cost_and_audit_without_secrets(
     assert audit_response.status_code == 200
     assert audit_response.json()[0]["id"] == str(tool_call_id)
     assert audit_response.json()[0]["status"] == "failed"
+    assert audit_response.json()[0]["tool_id"] == "web-search"
     assert audit_response.json()[0]["error_code"] == "provider_timeout"
     assert audit_response.json()[0]["parameter_keys"] == ["api_key", "query"]
     assert "parameters_summary" not in audit_response.json()[0]

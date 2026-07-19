@@ -20,6 +20,16 @@ depends_on: str | Sequence[str] | None = None
 
 def upgrade() -> None:
     """Create provider registry, capability, budget, and reservation tables."""
+    op.add_column(
+        "tool_calls",
+        sa.Column("tool_id", sa.String(length=256), nullable=True),
+    )
+    op.create_index(
+        "ix_tool_calls_tool_id",
+        "tool_calls",
+        ["tool_id"],
+        unique=False,
+    )
     op.drop_index(
         "ix_cost_ledger_external_ledger_id",
         table_name="cost_ledger",
@@ -204,6 +214,8 @@ def downgrade() -> None:
         table_name="provider_registrations",
     )
     op.drop_table("provider_registrations")
+    op.drop_index("ix_tool_calls_tool_id", table_name="tool_calls")
+    op.drop_column("tool_calls", "tool_id")
     op.drop_index(
         "uq_cost_ledger_external_id",
         table_name="cost_ledger",

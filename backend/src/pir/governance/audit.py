@@ -35,6 +35,7 @@ class ToolCallAudit(BaseModel):
     tool_call_id: uuid.UUID
     workspace_id: uuid.UUID
     provider: str
+    tool_id: str | None
     platform: str
     capability: str
     status: str
@@ -56,6 +57,7 @@ def _audit(tool_call: ToolCallModel) -> ToolCallAudit:
         tool_call_id=tool_call.id,
         workspace_id=tool_call.workspace_id,
         provider=tool_call.provider,
+        tool_id=tool_call.tool_id,
         platform=tool_call.platform,
         capability=tool_call.capability,
         status=tool_call.status,
@@ -76,6 +78,7 @@ def start_tool_call(
     tool_call = ToolCallModel(
         workspace_id=workspace_id,
         provider=selection.provider,
+        tool_id=selection.tool_id,
         platform=selection.platform,
         capability=selection.capability,
         status="running",
@@ -136,6 +139,23 @@ def finish_tool_call(
             "provider result does not match the selected capability",
         )
         raise SettlementAuditError("provider result does not match tool call")
+
+    result_tool_id = envelope.parameters_summary.get("tool_id")
+    tool_mismatch = (
+        result_tool_id != tool_call.tool_id
+        if tool_call.tool_id is not None
+        else result_tool_id not in (None, "")
+    )
+    if tool_mismatch:
+        if tool_call.status == "succeeded":
+            raise SettlementAuditError("provider tool identity does not match tool call")
+        fail_tool_call(
+            session,
+            tool_call_id,
+            "provider_tool_mismatch",
+            "provider result tool does not match the selected tool",
+        )
+        raise SettlementAuditError("provider tool identity does not match tool call")
 
     reservation = _reservation_for_tool_call(session, tool_call_id)
     if reservation is None:

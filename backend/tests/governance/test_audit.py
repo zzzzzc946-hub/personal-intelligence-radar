@@ -31,10 +31,10 @@ def _session_factory(tmp_path: Path) -> object:
     return build_session_factory(engine)
 
 
-def _selection() -> ProviderSelection:
+def _selection(*, tool_id: str | None = "search") -> ProviderSelection:
     return ProviderSelection(
         provider="qveris",
-        tool_id="search",
+        tool_id=tool_id,
         platform="public-web",
         capability="search",
         health_status="healthy",
@@ -45,7 +45,10 @@ def _selection() -> ProviderSelection:
     )
 
 
-def _result(*, actual_unit: str = "credits") -> ProviderResult:
+def _result(*, actual_unit: str = "credits", tool_id: str | None = "search") -> ProviderResult:
+    parameters_summary = {"query": "AI"}
+    if tool_id is not None:
+        parameters_summary["tool_id"] = tool_id
     return ProviderResult(
         envelope=ProviderEnvelope(
             provider="qveris",
@@ -54,7 +57,7 @@ def _result(*, actual_unit: str = "credits") -> ProviderResult:
             schema_version="1",
             request_id="qveris-request-1",
             collected_at=datetime.now(UTC),
-            parameters_summary={"query": "AI"},
+            parameters_summary=parameters_summary,
             raw_payload_reference="raw/qveris-request-1.json",
             estimated_cost=CostAmount(amount=Decimal("2.00000000"), unit="credits"),
             actual_cost=CostAmount(amount=Decimal("1.25000000"), unit=actual_unit),
@@ -80,6 +83,8 @@ def test_start_uses_workspace_fk_without_polluting_summary(tmp_path: Path) -> No
         stored = session.get(ToolCallModel, audit.tool_call_id)
         assert stored is not None
         assert stored.workspace_id == workspace_id
+        assert stored.tool_id == "search"
+        assert audit.tool_id == "search"
         assert stored.status == "running"
         assert stored.parameters_summary == {"query": "AI"}
         assert "workspace_id" not in stored.parameters_summary
@@ -141,6 +146,55 @@ def test_external_execution_observes_reservation_before_success_settlement(
         ledger = session.scalars(select(CostLedgerModel)).all()
         assert len(ledger) == 1
         assert ledger[0].amount == Decimal("1.25000000")
+
+
+@pytest.mark.parametrize(
+    ("selection_tool_id", "result_tool_id"),
+    [("search", None), ("search", "other-search"), (None, "unexpected-dynamic-tool")],
+)
+def test_tool_identity_mismatch_fails_and_releases_without_settlement(
+    tmp_path: Path,
+    selection_tool_id: str | None,
+    result_tool_id: str | None,
+) -> None:
+    SettlementAuditError, _, finish_tool_call, reserve, start_tool_call = _audit_api()
+    session_factory = _session_factory(tmp_path)
+    workspace_id = uuid.uuid4()
+
+    with session_factory() as session:
+        session.add(WorkspaceModel(id=workspace_id, name="MAX"))
+        session.flush()
+        audit = start_tool_call(
+            session,
+            _selection(tool_id=selection_tool_id),
+            {"query": "AI"},
+            workspace_id=workspace_id,
+        )
+        admission = reserve(
+            session,
+            workspace_id,
+            audit.tool_call_id,
+            f"tool-mismatch:{selection_tool_id}:{result_tool_id}",
+            Decimal("2.00000000"),
+            "credits",
+        )
+
+        with pytest.raises(SettlementAuditError):
+            finish_tool_call(
+                session,
+                audit.tool_call_id,
+                _result(tool_id=result_tool_id),
+            )
+
+        stored = session.get(ToolCallModel, audit.tool_call_id)
+        reservation = session.get(CostReservationModel, admission.reservation_id)
+        assert stored is not None
+        assert stored.status == "failed"
+        assert stored.error_code == "provider_tool_mismatch"
+        assert reservation is not None
+        assert reservation.status == "released"
+        ledger_count = session.scalar(select(func.count()).select_from(CostLedgerModel))
+        assert ledger_count == 0
 
 
 def test_failure_records_error_and_releases_reservation(tmp_path: Path) -> None:

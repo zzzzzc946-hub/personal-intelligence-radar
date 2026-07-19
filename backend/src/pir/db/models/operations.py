@@ -47,6 +47,7 @@ class ToolCallModel(Base):
         ForeignKey("raw_payloads.id"), nullable=True
     )
     provider: Mapped[str] = mapped_column(String(64), index=True)
+    tool_id: Mapped[str | None] = mapped_column(String(256), nullable=True, index=True)
     platform: Mapped[str] = mapped_column(String(64), index=True)
     capability: Mapped[str] = mapped_column(String(128), index=True)
     status: Mapped[str] = mapped_column(

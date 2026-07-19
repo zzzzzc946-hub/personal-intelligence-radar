@@ -25,10 +25,14 @@ def _service_api() -> tuple[object, ...]:
     return admit_tool_call, finalize_failure, finalize_success
 
 
-def _selection(amount: Decimal = Decimal("1.00000000")) -> ProviderSelection:
+def _selection(
+    amount: Decimal = Decimal("1.00000000"),
+    *,
+    tool_id: str | None = "search",
+) -> ProviderSelection:
     return ProviderSelection(
         provider="qveris",
-        tool_id="search",
+        tool_id=tool_id,
         platform="public-web",
         capability="search",
         health_status="healthy",
@@ -39,7 +43,14 @@ def _selection(amount: Decimal = Decimal("1.00000000")) -> ProviderSelection:
     )
 
 
-def _result(amount: Decimal = Decimal("0.75000000")) -> ProviderResult:
+def _result(
+    amount: Decimal = Decimal("0.75000000"),
+    *,
+    tool_id: str | None = "search",
+) -> ProviderResult:
+    parameters_summary = {"query": "AI"}
+    if tool_id is not None:
+        parameters_summary["tool_id"] = tool_id
     return ProviderResult(
         envelope=ProviderEnvelope(
             provider="qveris",
@@ -48,7 +59,7 @@ def _result(amount: Decimal = Decimal("0.75000000")) -> ProviderResult:
             schema_version="1",
             request_id="request-1",
             collected_at=datetime.now(UTC),
-            parameters_summary={"query": "AI"},
+            parameters_summary=parameters_summary,
             raw_payload_reference="raw/request-1.json",
             estimated_cost=CostAmount(amount=Decimal("1.00000000"), unit="credits"),
             actual_cost=CostAmount(amount=amount, unit="credits"),
@@ -240,3 +251,42 @@ def test_finalization_commits_success_or_failure_atomically(tmp_path: Path) -> N
         assert failed_reservation is not None
         assert failed_reservation.status == "released"
         assert ledger_count == 1
+
+
+@pytest.mark.parametrize(
+    ("selection_tool_id", "result_tool_id"),
+    [("search", None), ("search", "other-search"), (None, "unexpected-dynamic-tool")],
+)
+def test_tool_identity_mismatch_is_durable_after_finalization_raises(
+    tmp_path: Path,
+    selection_tool_id: str | None,
+    result_tool_id: str | None,
+) -> None:
+    from pir.governance.audit import SettlementAuditError
+
+    admit_tool_call, _, finalize_success = _service_api()
+    session_factory, workspace_id = _setup(tmp_path, limit=Decimal("2.00000000"))
+    admitted = admit_tool_call(
+        session_factory,
+        workspace_id=workspace_id,
+        selection=_selection(tool_id=selection_tool_id),
+        summary={"query": "mismatch"},
+        idempotency_key=f"durable-tool-mismatch:{selection_tool_id}:{result_tool_id}",
+    )
+
+    with pytest.raises(SettlementAuditError):
+        finalize_success(
+            session_factory,
+            admitted.audit.tool_call_id,
+            _result(tool_id=result_tool_id),
+        )
+
+    with session_factory() as session:
+        tool_call = session.get(ToolCallModel, admitted.audit.tool_call_id)
+        reservation = session.get(CostReservationModel, admitted.budget.reservation_id)
+        assert tool_call is not None
+        assert tool_call.status == "failed"
+        assert tool_call.error_code == "provider_tool_mismatch"
+        assert reservation is not None
+        assert reservation.status == "released"
+        assert session.scalar(select(func.count()).select_from(CostLedgerModel)) == 0

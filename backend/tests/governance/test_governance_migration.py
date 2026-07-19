@@ -23,6 +23,7 @@ TOOL_CAPABILITY_INDEX = "uq_provider_capabilities_tool_backed"
 COST_LEDGER_EXTERNAL_ID_INDEX = "uq_cost_ledger_external_id"
 LEGACY_COST_LEDGER_EXTERNAL_ID_INDEX = "ix_cost_ledger_external_ledger_id"
 COST_RESERVATION_TOOL_CALL_INDEX = "uq_cost_reservations_tool_call_id"
+TOOL_CALL_TOOL_ID_INDEX = "ix_tool_calls_tool_id"
 
 GOVERNANCE_TABLES = {
     "provider_registrations",
@@ -114,6 +115,16 @@ def test_governance_migration_round_trips_schema(tmp_path: Path) -> None:
     assert ("workspace_id", "workspaces") in _foreign_keys(engine, "budget_policies")
     assert ("workspace_id", "workspaces") in _foreign_keys(engine, "cost_reservations")
     assert ("tool_call_id", "tool_calls") in _foreign_keys(engine, "cost_reservations")
+    tool_call_columns = {
+        column["name"]: column for column in inspect(engine).get_columns("tool_calls")
+    }
+    assert tool_call_columns["tool_id"]["type"].length == 256
+    assert tool_call_columns["tool_id"]["nullable"] is True
+    tool_call_indexes = {
+        index["name"]: index for index in inspect(engine).get_indexes("tool_calls")
+    }
+    assert tool_call_indexes[TOOL_CALL_TOOL_ID_INDEX]["column_names"] == ["tool_id"]
+    assert tool_call_indexes[TOOL_CALL_TOOL_ID_INDEX]["unique"] == 0
 
     with engine.connect() as connection:
         revision = connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
@@ -149,6 +160,10 @@ def test_governance_migration_round_trips_schema(tmp_path: Path) -> None:
     assert LEGACY_COST_LEDGER_EXTERNAL_ID_INDEX in {
         index["name"] for index in inspect(engine).get_indexes("cost_ledger")
     }
+    assert "tool_id" not in {column["name"] for column in inspect(engine).get_columns("tool_calls")}
+    assert TOOL_CALL_TOOL_ID_INDEX not in {
+        index["name"] for index in inspect(engine).get_indexes("tool_calls")
+    }
     with engine.connect() as connection:
         downgraded_revision = connection.execute(
             text("SELECT version_num FROM alembic_version")
@@ -163,6 +178,10 @@ def test_governance_migration_round_trips_schema(tmp_path: Path) -> None:
     }
     assert LEGACY_COST_LEDGER_EXTERNAL_ID_INDEX not in {
         index["name"] for index in inspect(engine).get_indexes("cost_ledger")
+    }
+    assert "tool_id" in {column["name"] for column in inspect(engine).get_columns("tool_calls")}
+    assert TOOL_CALL_TOOL_ID_INDEX in {
+        index["name"] for index in inspect(engine).get_indexes("tool_calls")
     }
     with engine.connect() as connection:
         reupgraded_revision = connection.execute(
@@ -206,6 +225,7 @@ def test_governance_models_persist_decimal_uuid_and_lowercase_statuses(
                 id=tool_call_id,
                 workspace_id=workspace_id,
                 provider="qveris",
+                tool_id="web-search",
                 platform="tools",
                 capability="discover",
             )
@@ -230,9 +250,11 @@ def test_governance_models_persist_decimal_uuid_and_lowercase_statuses(
         reservation_status = connection.execute(
             text("SELECT status FROM cost_reservations")
         ).scalar_one()
+        tool_id = connection.execute(text("SELECT tool_id FROM tool_calls")).scalar_one()
 
     assert health_status == "healthy"
     assert reservation_status == "reserved"
+    assert tool_id == "web-search"
 
     with session_factory() as session:
         loaded = session.get(CostReservationModel, reservation_id)
