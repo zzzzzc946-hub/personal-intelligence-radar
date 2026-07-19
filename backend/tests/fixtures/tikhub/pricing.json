@@ -1,0 +1,13 @@
+{
+  "endpoint_key": "fetch_general_search_v2_api_v1_douyin_search_fetch_general_search_v2_post",
+  "quoted_cost": {
+    "amount": "0.12500000",
+    "unit": "credits"
+  },
+  "spend_cap": {
+    "amount": "0.25000000",
+    "unit": "credits"
+  },
+  "pricing_checked_at": "2026-07-20T12:00:00Z",
+  "confirmation_id": "confirm-20260720-001"
+}
