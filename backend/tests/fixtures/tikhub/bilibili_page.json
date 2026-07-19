@@ -1,0 +1,34 @@
+{
+  "request_id": "bilibili-request-1",
+  "data": {
+    "result": [
+      {
+        "bvid": "BV1platform001",
+        "title": "Bilibili AI workflow",
+        "pubdate": 1700000100,
+        "arcurl": "https://www.bilibili.com/video/BV1platform001",
+        "author": {
+          "mid": "bilibili-user-1",
+          "name": "Bilibili Creator"
+        },
+        "stat": {
+          "view": 900,
+          "like": 70,
+          "reply": 6
+        }
+      },
+      {
+        "title": "Malformed sibling without an ID"
+      }
+    ],
+    "users": [
+      {
+        "mid": "bilibili-user-1",
+        "name": "Bilibili Creator",
+        "profile_url": "https://space.bilibili.com/bilibili-user-1"
+      }
+    ],
+    "cursor": "bilibili-cursor-2",
+    "has_more": true
+  }
+}

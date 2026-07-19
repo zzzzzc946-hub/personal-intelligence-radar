@@ -1,0 +1,39 @@
+{
+  "request_id": "xiaohongshu-request-1",
+  "data": {
+    "items": [
+      {
+        "id": "xiaohongshu-note-1",
+        "note_card": {
+          "display_title": "Xiaohongshu AI notes",
+          "type": "image",
+          "time": 1700000000000,
+          "url": "https://www.xiaohongshu.com/explore/xiaohongshu-note-1",
+          "user": {
+            "user_id": "xiaohongshu-user-1",
+            "nickname": "XHS Creator"
+          },
+          "interact_info": {
+            "liked_count": 42,
+            "comment_count": 4,
+            "shared_count": 2
+          }
+        }
+      },
+      {
+        "note_card": {
+          "display_title": "Malformed sibling without an ID"
+        }
+      }
+    ],
+    "users": [
+      {
+        "user_id": "xiaohongshu-user-1",
+        "nickname": "XHS Creator",
+        "profile_url": "https://www.xiaohongshu.com/user/profile/xiaohongshu-user-1"
+      }
+    ],
+    "cursor": "xiaohongshu-cursor-2",
+    "has_more": true
+  }
+}
