@@ -12,6 +12,7 @@ from pir.knowledge.models import (
     KnowledgeSourceModel,
     ProfileDraftModel,
 )
+from pir.operations.models import JobAttemptModel, JobCheckpointModel
 from pir.trends.models import (
     PublicEventModel,
     SidecarHealthModel,
@@ -23,6 +24,8 @@ __all__ = [
     "BudgetPolicyModel",
     "CostLedgerModel",
     "CostReservationModel",
+    "JobAttemptModel",
+    "JobCheckpointModel",
     "JobModel",
     "KnowledgeChunkModel",
     "KnowledgeDocumentModel",
