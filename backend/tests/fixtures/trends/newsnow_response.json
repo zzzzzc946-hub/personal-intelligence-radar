@@ -1,0 +1,26 @@
+{
+  "provider": "newsnow",
+  "platform": "newsnow",
+  "capability": "public-news",
+  "schema_version": "newsnow-v1",
+  "request_id": "fixture-newsnow-001",
+  "collected_at": "2026-07-18T16:00:00+08:00",
+  "items": [
+    {
+      "id": "news-001",
+      "rank": 2,
+      "title": "Public signal from NewsNow",
+      "url": "https://example.com/news/public-signal",
+      "summary": "A representative public news item.",
+      "published_at": "2026-07-18T15:30:00+08:00"
+    },
+    {
+      "id": "news-002",
+      "rank": 4,
+      "title": "Another public signal",
+      "url": "https://example.com/news/another",
+      "summary": null,
+      "published_at": null
+    }
+  ]
+}

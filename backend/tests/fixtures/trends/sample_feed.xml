@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Example RSS</title>
+    <item>
+      <guid isPermaLink="false">rss-guid-001</guid>
+      <title>RSS item with a guid</title>
+      <link>https://example.com/rss/with-guid</link>
+      <description>RSS description with a publication time.</description>
+      <pubDate>Sat, 18 Jul 2026 08:30:00 +0000</pubDate>
+    </item>
+    <item>
+      <title>RSS item without publication time</title>
+      <link>https://example.com/rss/without-date</link>
+      <description>RSS description without a publication time.</description>
+    </item>
+  </channel>
+</rss>
