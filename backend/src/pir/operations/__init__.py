@@ -1,3 +1,4 @@
+from pir.operations.backup import BackupResult, backup_database
 from pir.operations.circuit import CircuitBreakerRegistry, CircuitDecision
 from pir.operations.limits import (
     ProviderCapabilityKey,
@@ -16,6 +17,7 @@ from pir.operations.runner import (
 from pir.operations.scheduler import JobContext, RunResult, Scheduler
 
 __all__ = [
+    "BackupResult",
     "CircuitBreakerRegistry",
     "CircuitDecision",
     "GovernedJobRunner",
@@ -34,6 +36,7 @@ __all__ = [
     "RunResult",
     "Scheduler",
     "TokenBucketRateLimiter",
+    "backup_database",
     "classify_failure",
     "next_retry",
 ]
