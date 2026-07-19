@@ -20,6 +20,17 @@ depends_on: str | Sequence[str] | None = None
 
 def upgrade() -> None:
     """Create provider registry, capability, budget, and reservation tables."""
+    op.drop_index(
+        "ix_cost_ledger_external_ledger_id",
+        table_name="cost_ledger",
+    )
+    op.create_index(
+        "uq_cost_ledger_external_id",
+        "cost_ledger",
+        ["external_ledger_id"],
+        unique=True,
+        sqlite_where=sa.text("external_ledger_id IS NOT NULL"),
+    )
     op.create_table(
         "provider_registrations",
         sa.Column("id", sa.Uuid(), nullable=False),
@@ -145,10 +156,10 @@ def upgrade() -> None:
         unique=False,
     )
     op.create_index(
-        "ix_cost_reservations_tool_call_id",
+        "uq_cost_reservations_tool_call_id",
         "cost_reservations",
         ["tool_call_id"],
-        unique=False,
+        unique=True,
     )
     op.create_index(
         "ix_cost_reservations_status",
@@ -161,7 +172,7 @@ def upgrade() -> None:
 def downgrade() -> None:
     """Remove only tool governance tables."""
     op.drop_index("ix_cost_reservations_status", table_name="cost_reservations")
-    op.drop_index("ix_cost_reservations_tool_call_id", table_name="cost_reservations")
+    op.drop_index("uq_cost_reservations_tool_call_id", table_name="cost_reservations")
     op.drop_index("ix_cost_reservations_workspace_id", table_name="cost_reservations")
     op.drop_table("cost_reservations")
     op.drop_index("ix_budget_policies_period", table_name="budget_policies")
@@ -193,3 +204,14 @@ def downgrade() -> None:
         table_name="provider_registrations",
     )
     op.drop_table("provider_registrations")
+    op.drop_index(
+        "uq_cost_ledger_external_id",
+        table_name="cost_ledger",
+        sqlite_where=sa.text("external_ledger_id IS NOT NULL"),
+    )
+    op.create_index(
+        "ix_cost_ledger_external_ledger_id",
+        "cost_ledger",
+        ["external_ledger_id"],
+        unique=False,
+    )

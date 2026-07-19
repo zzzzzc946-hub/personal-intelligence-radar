@@ -10,6 +10,7 @@ from sqlalchemy.exc import IntegrityError
 
 from pir.db import Base, build_engine, build_session_factory
 from pir.db.models import ToolCallModel, WorkspaceModel
+from pir.db.models.operations import CostLedgerModel
 from pir.governance.models import (
     BudgetPolicyModel,
     CostReservationModel,
@@ -19,6 +20,9 @@ from pir.governance.models import (
 
 FIXED_CAPABILITY_INDEX = "uq_provider_capabilities_fixed_adapter"
 TOOL_CAPABILITY_INDEX = "uq_provider_capabilities_tool_backed"
+COST_LEDGER_EXTERNAL_ID_INDEX = "uq_cost_ledger_external_id"
+LEGACY_COST_LEDGER_EXTERNAL_ID_INDEX = "ix_cost_ledger_external_ledger_id"
+COST_RESERVATION_TOOL_CALL_INDEX = "uq_cost_reservations_tool_call_id"
 
 GOVERNANCE_TABLES = {
     "provider_registrations",
@@ -98,6 +102,15 @@ def test_governance_migration_round_trips_schema(tmp_path: Path) -> None:
         "capability",
     ]
     assert ("idempotency_key",) in _unique_constraints(engine, "cost_reservations")
+    reservation_indexes = {
+        index["name"]: index for index in inspect(engine).get_indexes("cost_reservations")
+    }
+    assert reservation_indexes[COST_RESERVATION_TOOL_CALL_INDEX]["unique"] == 1
+    assert reservation_indexes[COST_RESERVATION_TOOL_CALL_INDEX]["column_names"] == ["tool_call_id"]
+    ledger_indexes = {index["name"]: index for index in inspect(engine).get_indexes("cost_ledger")}
+    assert ledger_indexes[COST_LEDGER_EXTERNAL_ID_INDEX]["unique"] == 1
+    assert ledger_indexes[COST_LEDGER_EXTERNAL_ID_INDEX]["column_names"] == ["external_ledger_id"]
+    assert LEGACY_COST_LEDGER_EXTERNAL_ID_INDEX not in ledger_indexes
     assert ("workspace_id", "workspaces") in _foreign_keys(engine, "budget_policies")
     assert ("workspace_id", "workspaces") in _foreign_keys(engine, "cost_reservations")
     assert ("tool_call_id", "tool_calls") in _foreign_keys(engine, "cost_reservations")
@@ -109,21 +122,33 @@ def test_governance_migration_round_trips_schema(tmp_path: Path) -> None:
             for name, sql in connection.execute(
                 text(
                     "SELECT name, sql FROM sqlite_schema "
-                    "WHERE type = 'index' AND name IN (:fixed_name, :tool_name)"
+                    "WHERE type = 'index' "
+                    "AND name IN (:fixed_name, :tool_name, :ledger_name)"
                 ),
                 {
                     "fixed_name": FIXED_CAPABILITY_INDEX,
                     "tool_name": TOOL_CAPABILITY_INDEX,
+                    "ledger_name": COST_LEDGER_EXTERNAL_ID_INDEX,
                 },
             )
         }
     assert revision == "0004_tool_governance"
     assert "where tool_id is null" in partial_index_sql[FIXED_CAPABILITY_INDEX].lower()
     assert "where tool_id is not null" in partial_index_sql[TOOL_CAPABILITY_INDEX].lower()
+    assert (
+        "where external_ledger_id is not null"
+        in partial_index_sql[COST_LEDGER_EXTERNAL_ID_INDEX].lower()
+    )
 
     command.downgrade(config, "0003_public_trends")
 
     assert _application_tables(engine) == EXPECTED_TABLES - GOVERNANCE_TABLES
+    assert COST_LEDGER_EXTERNAL_ID_INDEX not in {
+        index["name"] for index in inspect(engine).get_indexes("cost_ledger")
+    }
+    assert LEGACY_COST_LEDGER_EXTERNAL_ID_INDEX in {
+        index["name"] for index in inspect(engine).get_indexes("cost_ledger")
+    }
     with engine.connect() as connection:
         downgraded_revision = connection.execute(
             text("SELECT version_num FROM alembic_version")
@@ -133,6 +158,12 @@ def test_governance_migration_round_trips_schema(tmp_path: Path) -> None:
     command.upgrade(config, "head")
 
     assert _application_tables(engine) == EXPECTED_TABLES
+    assert COST_LEDGER_EXTERNAL_ID_INDEX in {
+        index["name"] for index in inspect(engine).get_indexes("cost_ledger")
+    }
+    assert LEGACY_COST_LEDGER_EXTERNAL_ID_INDEX not in {
+        index["name"] for index in inspect(engine).get_indexes("cost_ledger")
+    }
     with engine.connect() as connection:
         reupgraded_revision = connection.execute(
             text("SELECT version_num FROM alembic_version")
@@ -309,6 +340,130 @@ def test_governance_models_reject_missing_workspace_foreign_key(tmp_path: Path) 
                 workspace_id=uuid.uuid4(),
                 period="month",
                 limit_amount=Decimal("1.00000000"),
+                unit="credits",
+            )
+        )
+        with pytest.raises(IntegrityError):
+            session.commit()
+
+
+def test_cost_ledger_external_id_is_unique_only_when_present(tmp_path: Path) -> None:
+    engine = build_engine(f"sqlite:///{tmp_path / 'cost-ledger-unique.db'}")
+    Base.metadata.create_all(engine)
+    session_factory = build_session_factory(engine)
+    workspace_id = uuid.UUID("00000000-0000-0000-0000-000000000501")
+    first_tool_call_id = uuid.UUID("00000000-0000-0000-0000-000000000502")
+    second_tool_call_id = uuid.UUID("00000000-0000-0000-0000-000000000503")
+
+    with session_factory() as session:
+        session.add(WorkspaceModel(id=workspace_id, name="MAX"))
+        session.flush()
+        session.add_all(
+            [
+                ToolCallModel(
+                    id=first_tool_call_id,
+                    workspace_id=workspace_id,
+                    provider="qveris",
+                    platform="public-web",
+                    capability="search",
+                ),
+                ToolCallModel(
+                    id=second_tool_call_id,
+                    workspace_id=workspace_id,
+                    provider="qveris",
+                    platform="public-web",
+                    capability="search",
+                ),
+            ]
+        )
+        session.flush()
+        session.add_all(
+            [
+                CostLedgerModel(
+                    workspace_id=workspace_id,
+                    tool_call_id=first_tool_call_id,
+                    provider="qveris",
+                    cost_type="actual",
+                    amount=Decimal("1.00000000"),
+                    unit="credits",
+                    external_ledger_id=None,
+                ),
+                CostLedgerModel(
+                    workspace_id=workspace_id,
+                    tool_call_id=second_tool_call_id,
+                    provider="qveris",
+                    cost_type="actual",
+                    amount=Decimal("1.00000000"),
+                    unit="credits",
+                    external_ledger_id=None,
+                ),
+                CostLedgerModel(
+                    workspace_id=workspace_id,
+                    tool_call_id=first_tool_call_id,
+                    provider="qveris",
+                    cost_type="actual",
+                    amount=Decimal("1.00000000"),
+                    unit="credits",
+                    external_ledger_id="reservation:one",
+                ),
+            ]
+        )
+        session.commit()
+
+    with session_factory() as session:
+        session.add(
+            CostLedgerModel(
+                workspace_id=workspace_id,
+                tool_call_id=second_tool_call_id,
+                provider="qveris",
+                cost_type="actual",
+                amount=Decimal("1.00000000"),
+                unit="credits",
+                external_ledger_id="reservation:one",
+            )
+        )
+        with pytest.raises(IntegrityError):
+            session.commit()
+
+
+def test_cost_reservation_rejects_second_row_for_same_tool_call(tmp_path: Path) -> None:
+    engine = build_engine(f"sqlite:///{tmp_path / 'reservation-tool-call-unique.db'}")
+    Base.metadata.create_all(engine)
+    session_factory = build_session_factory(engine)
+    workspace_id = uuid.UUID("00000000-0000-0000-0000-000000000511")
+    tool_call_id = uuid.UUID("00000000-0000-0000-0000-000000000512")
+
+    with session_factory() as session:
+        session.add(WorkspaceModel(id=workspace_id, name="MAX"))
+        session.flush()
+        session.add(
+            ToolCallModel(
+                id=tool_call_id,
+                workspace_id=workspace_id,
+                provider="qveris",
+                platform="public-web",
+                capability="search",
+            )
+        )
+        session.flush()
+        session.add(
+            CostReservationModel(
+                workspace_id=workspace_id,
+                tool_call_id=tool_call_id,
+                idempotency_key="first",
+                reserved_amount=Decimal("1.00000000"),
+                unit="credits",
+            )
+        )
+        session.commit()
+
+    with session_factory() as session:
+        session.add(
+            CostReservationModel(
+                workspace_id=workspace_id,
+                tool_call_id=tool_call_id,
+                idempotency_key="second",
+                reserved_amount=Decimal("1.00000000"),
                 unit="credits",
             )
         )

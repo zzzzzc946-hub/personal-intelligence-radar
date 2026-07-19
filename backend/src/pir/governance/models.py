@@ -102,6 +102,11 @@ class CostReservationModel(Base):
             "idempotency_key",
             name="uq_cost_reservations_idempotency_key",
         ),
+        Index(
+            "uq_cost_reservations_tool_call_id",
+            "tool_call_id",
+            unique=True,
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
@@ -111,7 +116,6 @@ class CostReservationModel(Base):
     )
     tool_call_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("tool_calls.id"),
-        index=True,
     )
     idempotency_key: Mapped[str] = mapped_column(String(256))
     reserved_amount: Mapped[Decimal] = mapped_column(Numeric(20, 8))
