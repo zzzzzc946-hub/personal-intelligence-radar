@@ -1,14 +1,14 @@
 # Next Steps
 
-Last updated: 2026-07-18
+Last updated: 2026-07-20
 
 ## Immediate Gate
 
-1. Freeze the merged Wave 2 contracts at `main@493eb37`.
-2. Write and approve a dedicated workstream `04` plan for TikHub content/account adapters, credentials, pagination, fixtures, and explicit live-call budget gates.
-3. Write and approve a dedicated workstream `06` plan for normalization, deduplication, event resolution, relevance scoring, and feedback.
+1. Synchronize workstream `04` from the main commit containing the approved Wave 3 plans.
+2. Execute `0006_content_platforms` and the mock-first TikHub plan; live calls remain separately gated.
+3. Keep workstream `06` waiting until `04` merges, then execute `0007_intelligence_resolution`.
 4. Keep workstream `08` at its OpenAPI stability gate until `04` and `06` are merged.
-5. Do not run live TikHub/QVeris calls or purchase credits during Wave 3 planning.
+5. Do not run live TikHub/QVeris calls or purchase credits without a new explicit confirmation and recorded spend cap.
 
 ## Phase 0 Execution Order
 

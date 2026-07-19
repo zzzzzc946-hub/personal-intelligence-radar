@@ -46,6 +46,21 @@ linear chain and merge in this order:
 The next migration workstream must synchronize from `main` after the previous
 migration merge. No Wave 2 task may create a second Alembic head.
 
+## Wave 3 Migration Order
+
+Wave 3 is dependency-ordered:
+
+```text
+0005_operations
+→ 0006_content_platforms          (04)
+→ 0007_intelligence_resolution    (06)
+```
+
+Workstream `04` persists Provider-private sources and observations.
+Workstream `06` creates canonical entities only after `04` merges. No Wave
+3 task may create a second Alembic head or import another workstream's adapter
+internals.
+
 ## Git Rules
 
 - Every task runs in an independent Codex worktree.

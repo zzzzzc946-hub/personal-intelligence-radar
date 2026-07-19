@@ -1,6 +1,6 @@
 # Current State
 
-Last updated: 2026-07-18
+Last updated: 2026-07-20
 
 ## Status
 
@@ -31,6 +31,8 @@ cloud resources, or API credits have been created by this project.
 - Accepted ADR 0007: FastAPI lifespan resources use local ownership and `try/finally` cleanup across normal and exceptional shutdown.
 - Accepted ADR 0008: Alembic creates missing parent directories for SQLite file URLs during CLI migration bootstrap.
 - Accepted ADR 0009: Wave 2 migrations use one ordered Alembic chain: `02` → `03` → `05` → `07`.
+- Accepted ADR 0011: Wave 3 migrations continue the single chain as `04`
+  then `06`, while canonical intelligence remains outside Provider adapters.
 
 ## Active Workstream Evidence
 
@@ -259,5 +261,6 @@ The project will use an isolated Python 3.12 environment managed by `uv`; it wil
 The current `main` backend baseline has `149 passed`, clean Ruff
 check/format, clean mypy, a valid lockfile, Alembic revision
 `0005_operations (head)`, and no migration drift. Wave 2 is complete.
-Workstreams `04` and `06` require dedicated Wave 3 implementation plans
-before either may start code.
+Dedicated Wave 3 implementation plans for workstreams `04` and `06` are
+frozen. Workstream `04` is the next implementation owner; workstream `06`
+starts only after `0006_content_platforms` merges.

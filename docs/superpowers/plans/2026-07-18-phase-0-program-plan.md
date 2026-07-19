@@ -111,8 +111,8 @@ No Wave 2 task starts code until its exact plan is committed to `main`.
 ### Task 3: Wave 3 Provider And Intelligence Plans
 
 **Files:**
-- Create later: `docs/superpowers/plans/2026-07-18-tikhub-content-platforms.md`
-- Create later: `docs/superpowers/plans/2026-07-18-intelligence-resolution.md`
+- Create: `docs/superpowers/plans/2026-07-18-tikhub-content-platforms.md`
+- Create: `docs/superpowers/plans/2026-07-18-intelligence-resolution.md`
 
 **Interfaces:**
 - Consumes: Wave 1 contracts plus the merged audit/operations interfaces
