@@ -4,11 +4,11 @@ Last updated: 2026-07-18
 
 ## Immediate Gate
 
-1. Synchronize the dedicated `07` worktree from `main@cd46678` and execute the committed Persistent Operations plan.
-2. Create `0005_operations` with `down_revision="0004_tool_governance"`; do not create a second Alembic head.
-3. Keep workstreams `04`, `06`, and `08` at their dependency gates.
-4. Use the merged OpenAPI, ToolCall, budget, and persistence contracts as the only Wave 2 integration boundary.
-5. After `07` is merged, begin the Wave 3 dependency review for `04` and `06`.
+1. Freeze the merged Wave 2 contracts at `main@493eb37`.
+2. Write and approve a dedicated workstream `04` plan for TikHub content/account adapters, credentials, pagination, fixtures, and explicit live-call budget gates.
+3. Write and approve a dedicated workstream `06` plan for normalization, deduplication, event resolution, relevance scoring, and feedback.
+4. Keep workstream `08` at its OpenAPI stability gate until `04` and `06` are merged.
+5. Do not run live TikHub/QVeris calls or purchase credits during Wave 3 planning.
 
 ## Phase 0 Execution Order
 

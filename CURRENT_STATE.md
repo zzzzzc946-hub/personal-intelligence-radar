@@ -4,7 +4,7 @@ Last updated: 2026-07-18
 
 ## Status
 
-`Phase 0 Workstreams 02-03-05 merged; Workstream 07 is next`
+`Phase 0 Wave 2 merged; Wave 3 planning is next`
 
 A runnable local backend baseline now exists. No external paid calls, purchases,
 cloud resources, or API credits have been created by this project.
@@ -21,9 +21,9 @@ cloud resources, or API credits have been created by this project.
 - Received written approval for the project design baseline.
 - Added the Phase 0 program plan and the detailed Wave 1 Core Platform plan.
 - Created isolated Codex worktree tasks `01` through `08` from plan commit `99c7864`.
-- Merged workstreams `01`, `02`, `03`, and `05`; workstream `07` is the next
-  migration owner, while `04`, `06`, and `08` remain at their dedicated
-  dependency gates.
+- Merged workstreams `01`, `02`, `03`, `05`, and `07`; the Wave 2
+  migration chain is complete. Workstreams `04`, `06`, and `08` remain at
+  their dedicated plan and dependency gates.
 - Accepted ADR 0003: canonical contract datetimes require UTC offset zero; Provider adapters perform source-time conversion before contract construction.
 - Accepted ADR 0004: shared SQLite status columns persist lowercase string values and require real persistence round-trip contract tests.
 - Accepted ADR 0005: Alembic revision IDs, file names, stored version values, and downstream migration references must match exactly.
@@ -188,6 +188,31 @@ cloud resources, or API credits have been created by this project.
   purchase was used.
 - Workstream `05` final review found no Critical, Important, P1, or P2 issues.
 
+### Workstream 07
+
+- Workstream `07` final HEAD:
+  `1d252e2fa5cae219b727152e3e38aa9bbef60bc8`.
+- Task commits:
+  `1eafed193ccd9355c2cbb96b82f0abf57153d2ec`,
+  `5cb04c6e6ef678493c9aca15c6da5d0b29c008bc`,
+  `eb2bc4ae708a80627c32de646ec645f35b31d588`,
+  `286bdd97814c55c36a70faa8308a4c6d5080b3ed`, and
+  `1d252e2fa5cae219b727152e3e38aa9bbef60bc8`.
+- Workstream `07` was merged locally into `main` with merge commit
+  `493eb378dc15329b1a7566bcbf029e435f420061`.
+- The merged module provides atomic lease-based job claims, attempt fencing,
+  durable checkpoints, retry/rate/circuit policy, restart recovery, structured
+  redacted logs, verified SQLite backup, and loopback-only operations APIs.
+- Handler and Provider execution occur outside database transactions. The
+  governed runner consumes 05 durable admission/finalization and first-class
+  ToolCall `tool_id` rather than duplicating those contracts.
+- Post-merge verification on 2026-07-20: `149 passed` with warnings treated
+  as errors; Ruff check/format, mypy, `uv lock --check`, Alembic
+  upgrade/current/heads/check passed. Current unique head is
+  `0005_operations`.
+- Workstream `07` final review found no Critical, Important, P1, or P2 issues.
+  No live or paid external call was performed.
+
 ## Local Environment
 
 Observed on 2026-07-17:
@@ -231,7 +256,8 @@ The project will use an isolated Python 3.12 environment managed by `uv`; it wil
 
 ## Test State
 
-The current `main` backend baseline has `114 passed`, clean Ruff check/format,
-clean mypy, a valid lockfile, Alembic revision
-`0004_tool_governance (head)`, and no migration drift. Workstream `07` must
-create `0005_operations` from this merged revision.
+The current `main` backend baseline has `149 passed`, clean Ruff
+check/format, clean mypy, a valid lockfile, Alembic revision
+`0005_operations (head)`, and no migration drift. Wave 2 is complete.
+Workstreams `04` and `06` require dedicated Wave 3 implementation plans
+before either may start code.
