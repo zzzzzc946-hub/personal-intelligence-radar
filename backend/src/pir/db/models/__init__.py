@@ -1,5 +1,11 @@
 from pir.db.models.operations import CostLedgerModel, JobModel, RawPayloadModel, ToolCallModel
 from pir.db.models.workspace import WorkspaceModel
+from pir.governance.models import (
+    BudgetPolicyModel,
+    CostReservationModel,
+    ProviderCapabilityModel,
+    ProviderRegistrationModel,
+)
 from pir.knowledge.models import (
     KnowledgeChunkModel,
     KnowledgeDocumentModel,
@@ -14,12 +20,16 @@ from pir.trends.models import (
 )
 
 __all__ = [
+    "BudgetPolicyModel",
     "CostLedgerModel",
+    "CostReservationModel",
     "JobModel",
     "KnowledgeChunkModel",
     "KnowledgeDocumentModel",
     "KnowledgeSourceModel",
     "ProfileDraftModel",
+    "ProviderCapabilityModel",
+    "ProviderRegistrationModel",
     "PublicEventModel",
     "RawPayloadModel",
     "SidecarHealthModel",

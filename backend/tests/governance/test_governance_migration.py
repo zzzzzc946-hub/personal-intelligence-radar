@@ -1,0 +1,200 @@
+import uuid
+from decimal import Decimal
+from pathlib import Path
+
+import pytest
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import create_engine, inspect, text
+from sqlalchemy.exc import IntegrityError
+
+from pir.db import Base, build_engine, build_session_factory
+from pir.db.models import ToolCallModel, WorkspaceModel
+from pir.governance.models import (
+    BudgetPolicyModel,
+    CostReservationModel,
+    ProviderRegistrationModel,
+)
+
+GOVERNANCE_TABLES = {
+    "provider_registrations",
+    "provider_capabilities",
+    "budget_policies",
+    "cost_reservations",
+}
+
+EXPECTED_TABLES = {
+    "alembic_version",
+    "workspaces",
+    "raw_payloads",
+    "tool_calls",
+    "cost_ledger",
+    "jobs",
+    "trend_sources",
+    "trend_observations",
+    "public_events",
+    "sidecar_health",
+    "provider_registrations",
+    "provider_capabilities",
+    "budget_policies",
+    "cost_reservations",
+    "knowledge_sources",
+    "knowledge_documents",
+    "knowledge_chunks",
+    "knowledge_fts",
+    "profile_drafts",
+}
+
+
+def _application_tables(engine: object) -> set[str]:
+    return {
+        name for name in inspect(engine).get_table_names() if not name.startswith("knowledge_fts_")
+    }
+
+
+def _unique_constraints(engine: object, table_name: str) -> set[tuple[str, ...]]:
+    return {
+        tuple(constraint["column_names"])
+        for constraint in inspect(engine).get_unique_constraints(table_name)
+    }
+
+
+def _foreign_keys(engine: object, table_name: str) -> set[tuple[str, str]]:
+    return {
+        (foreign_key["constrained_columns"][0], foreign_key["referred_table"])
+        for foreign_key in inspect(engine).get_foreign_keys(table_name)
+    }
+
+
+def test_governance_migration_round_trips_schema(tmp_path: Path) -> None:
+    database_path = tmp_path / "missing" / "nested" / "governance.db"
+    database_url = f"sqlite:///{database_path}"
+    config = Config("alembic.ini")
+    config.set_main_option("sqlalchemy.url", database_url)
+    engine = create_engine(database_url)
+
+    command.upgrade(config, "head")
+
+    assert _application_tables(engine) == EXPECTED_TABLES
+    assert ("provider",) in _unique_constraints(engine, "provider_registrations")
+    assert (
+        "registration_id",
+        "platform",
+        "capability",
+    ) in _unique_constraints(engine, "provider_capabilities")
+    assert ("idempotency_key",) in _unique_constraints(engine, "cost_reservations")
+    assert ("workspace_id", "workspaces") in _foreign_keys(engine, "budget_policies")
+    assert ("workspace_id", "workspaces") in _foreign_keys(engine, "cost_reservations")
+    assert ("tool_call_id", "tool_calls") in _foreign_keys(engine, "cost_reservations")
+
+    with engine.connect() as connection:
+        revision = connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+    assert revision == "0004_tool_governance"
+
+    command.downgrade(config, "0003_public_trends")
+
+    assert _application_tables(engine) == EXPECTED_TABLES - GOVERNANCE_TABLES
+    with engine.connect() as connection:
+        downgraded_revision = connection.execute(
+            text("SELECT version_num FROM alembic_version")
+        ).scalar_one()
+    assert downgraded_revision == "0003_public_trends"
+
+    command.upgrade(config, "head")
+
+    assert _application_tables(engine) == EXPECTED_TABLES
+    with engine.connect() as connection:
+        reupgraded_revision = connection.execute(
+            text("SELECT version_num FROM alembic_version")
+        ).scalar_one()
+    assert reupgraded_revision == "0004_tool_governance"
+
+
+def test_governance_models_persist_decimal_uuid_and_lowercase_statuses(
+    tmp_path: Path,
+) -> None:
+    engine = build_engine(f"sqlite:///{tmp_path / 'governance-models.db'}")
+    Base.metadata.create_all(engine)
+    session_factory = build_session_factory(engine)
+    workspace_id = uuid.UUID("00000000-0000-0000-0000-000000000101")
+    tool_call_id = uuid.UUID("00000000-0000-0000-0000-000000000102")
+    reservation_id = uuid.UUID("00000000-0000-0000-0000-000000000103")
+    provider_id = uuid.UUID("00000000-0000-0000-0000-000000000104")
+
+    registration = ProviderRegistrationModel(
+        id=provider_id,
+        provider="qveris",
+    )
+    reservation = CostReservationModel(
+        id=reservation_id,
+        workspace_id=workspace_id,
+        tool_call_id=tool_call_id,
+        idempotency_key="workspace:qveris:discover:1",
+        reserved_amount=Decimal("0.12500000"),
+        unit="credits",
+    )
+
+    assert registration.health_status == "healthy"
+    assert reservation.status == "reserved"
+
+    with session_factory() as session:
+        session.add(WorkspaceModel(id=workspace_id, name="MAX"))
+        session.flush()
+        session.add(
+            ToolCallModel(
+                id=tool_call_id,
+                workspace_id=workspace_id,
+                provider="qveris",
+                platform="tools",
+                capability="discover",
+            )
+        )
+        session.flush()
+        session.add(registration)
+        session.add(
+            BudgetPolicyModel(
+                workspace_id=workspace_id,
+                period="month",
+                limit_amount=Decimal("10.00000000"),
+                unit="credits",
+            )
+        )
+        session.add(reservation)
+        session.commit()
+
+    with engine.connect() as connection:
+        health_status = connection.execute(
+            text("SELECT health_status FROM provider_registrations")
+        ).scalar_one()
+        reservation_status = connection.execute(
+            text("SELECT status FROM cost_reservations")
+        ).scalar_one()
+
+    assert health_status == "healthy"
+    assert reservation_status == "reserved"
+
+    with session_factory() as session:
+        loaded = session.get(CostReservationModel, reservation_id)
+
+    assert loaded is not None
+    assert loaded.workspace_id == workspace_id
+    assert isinstance(loaded.workspace_id, uuid.UUID)
+    assert loaded.reserved_amount == Decimal("0.12500000")
+
+
+def test_governance_models_reject_missing_workspace_foreign_key(tmp_path: Path) -> None:
+    engine = build_engine(f"sqlite:///{tmp_path / 'governance-foreign-key.db'}")
+    Base.metadata.create_all(engine)
+    session_factory = build_session_factory(engine)
+
+    with session_factory() as session:
+        session.add(
+            BudgetPolicyModel(
+                workspace_id=uuid.uuid4(),
+                period="month",
+                limit_amount=Decimal("1.00000000"),
+                unit="credits",
+            )
+        )
+        with pytest.raises(IntegrityError):
+            session.commit()
