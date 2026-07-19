@@ -20,7 +20,7 @@ def _seed_database(tmp_path: Path) -> tuple[str, uuid.UUID, uuid.UUID]:
     database_url = f"sqlite:///{database_path}"
     config = Config("alembic.ini")
     config.set_main_option("sqlalchemy.url", database_url)
-    command.upgrade(config, "head")
+    command.upgrade(config, "0005_operations")
     engine = build_engine(database_url)
     session_factory = build_session_factory(engine)
     workspace_id = uuid.UUID("00000000-0000-0000-0000-000000000741")

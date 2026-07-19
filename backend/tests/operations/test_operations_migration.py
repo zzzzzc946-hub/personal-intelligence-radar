@@ -85,7 +85,7 @@ def test_operations_migration_round_trips_from_tool_governance(tmp_path: Path) -
         ).scalar_one()
     assert downgraded_revision == "0004_tool_governance"
 
-    command.upgrade(config, "head")
+    command.upgrade(config, "0005_operations")
     assert _application_tables(engine) == EXPECTED_TABLES
     with engine.connect() as connection:
         head_revision = connection.execute(
