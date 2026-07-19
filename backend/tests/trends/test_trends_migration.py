@@ -29,7 +29,7 @@ def test_public_trends_migration_round_trips_schema(tmp_path: Path) -> None:
         "sidecar_health",
     }
 
-    command.upgrade(config, "head")
+    command.upgrade(config, "0003_public_trends")
 
     application_tables = {
         name for name in inspect(engine).get_table_names() if not name.startswith("knowledge_fts_")
@@ -48,7 +48,7 @@ def test_public_trends_migration_round_trips_schema(tmp_path: Path) -> None:
         "sidecar_health",
     }
 
-    command.upgrade(config, "head")
+    command.upgrade(config, "0003_public_trends")
 
     reupgraded_tables = {
         name for name in inspect(engine).get_table_names() if not name.startswith("knowledge_fts_")
