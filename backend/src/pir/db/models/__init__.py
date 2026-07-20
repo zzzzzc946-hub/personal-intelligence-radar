@@ -6,6 +6,15 @@ from pir.governance.models import (
     ProviderCapabilityModel,
     ProviderRegistrationModel,
 )
+from pir.intelligence.models import (
+    CanonicalAccountModel,
+    CanonicalContentModel,
+    EvidenceLinkModel,
+    FeedbackRecordModel,
+    FieldConflictModel,
+    IntelligenceEventModel,
+    RelevanceScoreModel,
+)
 from pir.knowledge.models import (
     KnowledgeChunkModel,
     KnowledgeDocumentModel,
@@ -23,8 +32,14 @@ from pir.trends.models import (
 
 __all__ = [
     "BudgetPolicyModel",
+    "CanonicalAccountModel",
+    "CanonicalContentModel",
     "CostLedgerModel",
     "CostReservationModel",
+    "EvidenceLinkModel",
+    "FeedbackRecordModel",
+    "FieldConflictModel",
+    "IntelligenceEventModel",
     "JobAttemptModel",
     "JobCheckpointModel",
     "JobModel",
@@ -38,6 +53,7 @@ __all__ = [
     "ProviderRegistrationModel",
     "PublicEventModel",
     "RawPayloadModel",
+    "RelevanceScoreModel",
     "SidecarHealthModel",
     "ToolCallModel",
     "TrendObservationModel",
