@@ -508,6 +508,11 @@ button.data-row:hover {
   grid-template-columns: minmax(120px, 1fr) minmax(180px, 2fr) auto;
 }
 
+.observation-row,
+.data-table[aria-label="平台观测"] .table-head {
+  grid-template-columns: minmax(120px, 0.8fr) minmax(160px, 1fr) minmax(180px, 1fr);
+}
+
 @media (max-width: 720px) {
   .app-shell {
     display: block;
