@@ -191,24 +191,30 @@ describe("Today Radar", () => {
     expect(within(pulse).getAllByRole("button").map((button) => button.textContent)).toEqual(pulseTitles);
   });
 
-  it("renders nested score components without exposing raw or private details", async () => {
+  it("renders an accessible drawer with safe source links and private score suppression", async () => {
     localStorage.setItem(WORKBENCH_SETTINGS_KEY, JSON.stringify({ workspaceId, profileDraftId }));
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       const url = (input as Request).url;
       if (url.includes("/intelligence/radar")) return new Response(JSON.stringify(radarItems), { status: 200, headers: { "content-type": "application/json" } });
       if (url.includes("/evidence") || url.includes("/conflicts")) return new Response(JSON.stringify([]), { status: 200, headers: { "content-type": "application/json" } });
-      return new Response(JSON.stringify({ ...radarItems[0], fields: {} }), { status: 200, headers: { "content-type": "application/json" } });
+      return new Response(JSON.stringify({
+        ...radarItems[0],
+        fields: { source_url: "javascript:alert(1)", profile_url: "https://example.com/story" },
+      }), { status: 200, headers: { "content-type": "application/json" } });
     });
 
     renderWorkbench(<RadarPage />);
     await userEvent.click(within(await findRadarCards()).getByRole("button", { name: /供应链出现新的结构性信号/ }));
-    const dialog = await screen.findByRole("dialog");
+    const dialog = await screen.findByRole("dialog", { name: radarItems[0].title });
     expect(dialog).toHaveTextContent("keyword_title");
     expect(dialog).toHaveTextContent("25.00");
     expect(dialog).toHaveTextContent("AI、供应链");
     expect(dialog).toHaveTextContent("rss、trendradar");
     expect(dialog).not.toHaveTextContent("[object Object]");
     expect(dialog).not.toHaveTextContent("must-not-render");
+    expect(screen.getByRole("link", { name: "打开主来源" })).toHaveAttribute("href", "https://example.com/story");
+    expect(screen.getByRole("link", { name: "打开主来源" })).toHaveAttribute("rel", "noreferrer noopener");
+    expect(screen.queryByText("javascript:alert(1)")).not.toBeInTheDocument();
   });
 
   it("reports API failures without presenting success", async () => {
