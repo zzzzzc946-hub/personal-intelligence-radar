@@ -20,6 +20,17 @@ describe("Full Timeline", () => {
     vi.restoreAllMocks();
   });
 
+  it("shows the shared timeline scope without fetching when Workspace settings are absent", () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+
+    renderWorkbench(<TimelinePage />);
+
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(screen.getByRole("heading", { name: "完整时间线" })).toBeVisible();
+    expect(screen.getByText("当前雷达返回范围 · 最多 100 条")).toBeVisible();
+    expect(screen.getByRole("heading", { name: "尚未配置 Workspace" })).toBeVisible();
+  });
+
   it("groups the radar feed into semantic timeline bands using only radar fields", async () => {
     localStorage.setItem(WORKBENCH_SETTINGS_KEY, JSON.stringify({ workspaceId, profileDraftId }));
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify([

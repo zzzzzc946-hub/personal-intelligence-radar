@@ -15,6 +15,10 @@ const groupLabels: Record<RadarTimeGroupId, string> = {
   earlier: "更早",
 };
 
+function TimelineHeader() {
+  return <PageHeader title="完整时间线" actions={<p className="timeline-scope">当前雷达返回范围 · 最多 100 条</p>} />;
+}
+
 function formatRadarTime(value: string) {
   return new Intl.DateTimeFormat("zh-CN", { hour: "2-digit", minute: "2-digit" }).format(new Date(value));
 }
@@ -47,13 +51,13 @@ export function TimelinePage() {
   const radar = useRadar(settings);
 
   if (!hasRadarSettings(settings)) {
-    return <><PageHeader title="完整时间线" /><EmptyState title="尚未配置 Workspace"><p>请在设置中保存有效的 Workspace ID 与 Profile Draft ID。</p></EmptyState></>;
+    return <><TimelineHeader /><EmptyState title="尚未配置 Workspace"><p>请在设置中保存有效的 Workspace ID 与 Profile Draft ID。</p></EmptyState></>;
   }
 
   const groups = groupRadarByTime(radar.data ?? []).filter((group) => group.items.length > 0);
   return (
     <>
-      <PageHeader title="完整时间线" actions={<p className="timeline-scope">当前雷达返回范围 · 最多 100 条</p>} />
+      <TimelineHeader />
       {radar.isLoading ? <p className="timeline-loading">正在读取本地情报...</p> : null}
       {radar.isError ? <p role="alert" className="error-banner">无法加载完整时间线。请检查本地服务与设置。</p> : null}
       {!radar.isLoading && !radar.isError && groups.length === 0 ? <EmptyState title="暂无时间线记录"><p>等待下一次本地运行带来新的情报。</p></EmptyState> : null}
