@@ -476,10 +476,12 @@ describe("Today Radar", () => {
     renderWorkbench(<RadarPage />);
     await userEvent.click(within(await findRadarCards()).getByRole("button", { name: /供应链出现新的结构性信号/ }));
     expect(await screen.findByText("推荐分 91")).toBeVisible();
-    await userEvent.click(screen.getByRole("button", { name: "标记相关" }));
+    const feedbackButton = screen.getByRole("button", { name: "标记相关" });
+    await userEvent.click(feedbackButton);
 
     expect(await screen.findByText("推荐分 97")).toBeVisible();
     expect(screen.queryByText("推荐分 91")).not.toBeInTheDocument();
+    await waitFor(() => expect(feedbackButton).toHaveFocus());
   });
 
   it("restores focus to the same entity after feedback moves it across card regions", async () => {
@@ -523,6 +525,50 @@ describe("Today Radar", () => {
     const currentTrigger = within(await findRadarCards()).getByRole("button", { name: /行业例行更新/ });
     expect(currentTrigger).not.toBe(originalTrigger);
     await waitFor(() => expect(currentTrigger).toHaveFocus());
+  });
+
+  it("restores focus by entity key when the featured card is reused after demotion", async () => {
+    localStorage.setItem(WORKBENCH_SETTINGS_KEY, JSON.stringify({ workspaceId, profileDraftId }));
+    let feedbackApplied = false;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const request = input as Request;
+      const url = request.url;
+      if (request.method === "POST") {
+        feedbackApplied = true;
+        return new Response(JSON.stringify({
+          operation_id: "00000000-0000-4000-8000-000000000099",
+          created: true,
+          feedback_state: ["dismissed"],
+          score: "30.00",
+          score_components: {},
+          output_location: "feedback://demoted",
+        }), { status: 200, headers: { "content-type": "application/json" } });
+      }
+      if (url.includes("/intelligence/radar")) {
+        const items = feedbackApplied
+          ? [{ ...radarItems[0], score: "30.00", feedback_state: ["dismissed"] }, radarItems[1]]
+          : radarItems;
+        return new Response(JSON.stringify(items), { status: 200, headers: { "content-type": "application/json" } });
+      }
+      if (url.includes("/evidence") || url.includes("/conflicts")) {
+        return new Response(JSON.stringify([]), { status: 200, headers: { "content-type": "application/json" } });
+      }
+      const detail = feedbackApplied ? { ...radarItems[0], score: "30.00", fields: {} } : { ...radarItems[0], fields: {} };
+      return new Response(JSON.stringify(detail), { status: 200, headers: { "content-type": "application/json" } });
+    });
+
+    renderWorkbench(<RadarPage />);
+    const originalTrigger = within(await findRadarCards()).getByRole("button", { name: /供应链出现新的结构性信号/ });
+    await userEvent.click(originalTrigger);
+    await screen.findByRole("dialog");
+    await userEvent.click(screen.getByRole("button", { name: "忽略" }));
+    expect(await screen.findByText("推荐分 30")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "关闭详情" }));
+
+    const currentTrigger = within(await findRadarCards()).getByRole("button", { name: /供应链出现新的结构性信号/ });
+    expect(currentTrigger).not.toBe(originalTrigger);
+    await waitFor(() => expect(currentTrigger).toHaveFocus());
+    expect(originalTrigger).not.toHaveFocus();
   });
 
   it("shows feedback failure and restores focus after closing the dialog", async () => {
