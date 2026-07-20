@@ -11,10 +11,56 @@ describe("workbench settings", () => {
 
   it("whitelists local fields and rejects malformed stored values", () => {
     localStorage.setItem(WORKBENCH_SETTINGS_KEY, "null");
-    expect(readSettings()).toEqual({ workspaceId: "", profileDraftId: "" });
+    expect(readSettings()).toEqual({
+      workspaceId: "",
+      profileDraftId: "",
+      theme: "system",
+      radarDensity: "comfortable",
+      radarSort: "recommended",
+      radarMinScore: 0,
+    });
     localStorage.setItem(WORKBENCH_SETTINGS_KEY, JSON.stringify({ workspaceId: "workspace", profileDraftId: "profile", apiKey: "secret" }));
-    expect(readSettings()).toEqual({ workspaceId: "workspace", profileDraftId: "profile", knowledgeSourceId: undefined, platformSourceId: undefined });
+    expect(readSettings()).toEqual({
+      workspaceId: "workspace",
+      profileDraftId: "profile",
+      knowledgeSourceId: undefined,
+      platformSourceId: undefined,
+      theme: "system",
+      radarDensity: "comfortable",
+      radarSort: "recommended",
+      radarMinScore: 0,
+    });
     expect(readSettings()).not.toHaveProperty("apiKey");
+  });
+
+  it("whitelists persisted view preferences and clamps the score", () => {
+    localStorage.setItem(WORKBENCH_SETTINGS_KEY, JSON.stringify({
+      workspaceId: "workspace",
+      profileDraftId: "profile",
+      theme: "dark",
+      radarDensity: "compact",
+      radarSort: "latest",
+      radarMinScore: 120,
+    }));
+    expect(readSettings()).toMatchObject({
+      theme: "dark",
+      radarDensity: "compact",
+      radarSort: "latest",
+      radarMinScore: 100,
+    });
+
+    localStorage.setItem(WORKBENCH_SETTINGS_KEY, JSON.stringify({
+      theme: "neon",
+      radarDensity: "dense",
+      radarSort: "oldest",
+      radarMinScore: -1,
+    }));
+    expect(readSettings()).toMatchObject({
+      theme: "system",
+      radarDensity: "comfortable",
+      radarSort: "recommended",
+      radarMinScore: 0,
+    });
   });
 
   it("moves a rejected connection test to failure", async () => {

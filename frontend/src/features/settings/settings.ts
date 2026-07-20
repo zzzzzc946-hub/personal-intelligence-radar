@@ -5,6 +5,19 @@ export type WorkbenchSettings = {
   profileDraftId: string;
   knowledgeSourceId?: string;
   platformSourceId?: string;
+  theme: "system" | "light" | "dark";
+  radarDensity: "comfortable" | "compact";
+  radarSort: "recommended" | "latest";
+  radarMinScore: number;
+};
+
+export const DEFAULT_WORKBENCH_SETTINGS: WorkbenchSettings = {
+  workspaceId: "",
+  profileDraftId: "",
+  theme: "system",
+  radarDensity: "comfortable",
+  radarSort: "recommended",
+  radarMinScore: 0,
 };
 
 export const UUID_PATTERN =
@@ -14,16 +27,23 @@ export function readSettings(): WorkbenchSettings {
   try {
     const raw = localStorage.getItem(WORKBENCH_SETTINGS_KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : null;
-    if (!parsed || typeof parsed !== "object") return { workspaceId: "", profileDraftId: "" };
+    if (!parsed || typeof parsed !== "object") return DEFAULT_WORKBENCH_SETTINGS;
     const values = parsed as Record<string, unknown>;
     return {
+      ...DEFAULT_WORKBENCH_SETTINGS,
       workspaceId: typeof values.workspaceId === "string" ? values.workspaceId : "",
       profileDraftId: typeof values.profileDraftId === "string" ? values.profileDraftId : "",
       knowledgeSourceId: typeof values.knowledgeSourceId === "string" ? values.knowledgeSourceId : undefined,
       platformSourceId: typeof values.platformSourceId === "string" ? values.platformSourceId : undefined,
+      theme: values.theme === "light" || values.theme === "dark" ? values.theme : "system",
+      radarDensity: values.radarDensity === "compact" ? "compact" : "comfortable",
+      radarSort: values.radarSort === "latest" ? "latest" : "recommended",
+      radarMinScore: typeof values.radarMinScore === "number" && Number.isFinite(values.radarMinScore)
+        ? Math.min(100, Math.max(0, values.radarMinScore))
+        : 0,
     };
   } catch {
-    return { workspaceId: "", profileDraftId: "" };
+    return DEFAULT_WORKBENCH_SETTINGS;
   }
 }
 
