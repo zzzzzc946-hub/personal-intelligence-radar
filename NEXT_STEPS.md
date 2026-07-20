@@ -4,16 +4,18 @@ Last updated: 2026-07-20
 
 ## Immediate Gate
 
-1. Synchronize workstream `08` from main merge
-   `0f645d7d3cb1cd36b40193ef69347680d70fa07e`.
-2. Freeze the current backend OpenAPI contract and generate the frontend
-   client; do not hand-write duplicate backend DTOs.
-3. Implement the first operational local Web workbench against the merged
-   `01` through `07` APIs, with browser verification at desktop and mobile
-   viewports.
-4. Keep all Provider live calls disabled during frontend implementation.
-5. Do not run live TikHub/QVeris calls or purchase credits without a new
-   explicit confirmation and recorded spend cap.
+1. Run a user-driven local Phase 0 smoke path against one retained SQLite
+   database, one Workspace, and one non-sensitive Markdown source. The
+   equivalent temporary-database automated acceptance suite already passes.
+2. Confirm a ProjectProfile and verify the no-paid-call loop: knowledge sync,
+   fixture/mock candidate, resolution/scoring, Today Radar, feedback, and
+   job/cost visibility.
+3. Re-run restart recovery, zero-budget degradation, and Provider outage
+   degradation as an integrated acceptance suite.
+4. Keep TikHub and QVeris live calls disabled until credentials, pricing, and
+   an explicit spend cap are separately approved.
+5. Decide which local Graphify artifacts belong in the public repository or
+   `.gitignore`, then configure the GitHub remote and public Git author.
 
 ## Phase 0 Execution Order
 
@@ -35,7 +37,7 @@ Last updated: 2026-07-20
 - TikHub account with verified email and a locally configured `TIKHUB_API_KEY`.
 - QVeris account and locally configured `QVERIS_API_KEY`.
 - Explicit maximum spend for each live Provider validation.
-- One small read-only Markdown test folder that does not contain sensitive material.
+- One small read-only Markdown test file or folder that does not contain sensitive material.
 - Initial MAX Workspace configuration inputs when the generic V0.1 path is ready.
 
 ## Prohibited Until Confirmation
@@ -45,3 +47,12 @@ Last updated: 2026-07-20
 - Uploading private Markdown.
 - Running broad platform collection.
 - Creating all feature implementations in the project-control task.
+
+## Later Product Gaps
+
+- Workspace/source discovery and creation UI/API; current Settings use manual UUIDs.
+- Full schedule management rather than job observation only.
+- Standalone persisted `retry_reason` in the operations API.
+- TrendRadar Docker/Sidecar real-machine validation.
+- Live TikHub and QVeris contract/cost validation.
+- Notifications, reports, restore UI, Tauri packaging, and optional cloud deployment.

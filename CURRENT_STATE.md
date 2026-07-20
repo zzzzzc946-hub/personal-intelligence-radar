@@ -4,10 +4,11 @@ Last updated: 2026-07-20
 
 ## Status
 
-`Phase 0 Wave 3 merged; Web workbench is next`
+`Phase 0 engineering baseline merged; user-run local acceptance is next`
 
-A runnable local backend baseline now exists. No external paid calls, purchases,
-cloud resources, or API credits have been created by this project.
+A runnable local backend and Web workbench baseline now exists. No external
+paid calls, purchases, cloud resources, or API credits have been created by
+this project.
 
 ## Completed
 
@@ -21,9 +22,9 @@ cloud resources, or API credits have been created by this project.
 - Received written approval for the project design baseline.
 - Added the Phase 0 program plan and the detailed Wave 1 Core Platform plan.
 - Created isolated Codex worktree tasks `01` through `08` from plan commit `99c7864`.
-- Merged workstreams `01` through `07` in the approved dependency order. The
-  backend migration chain now ends at `0007_intelligence_resolution`;
-  workstream `08` remains at its OpenAPI stability gate.
+- Merged workstreams `01` through `08` in the approved dependency order. The
+  backend migration chain ends at `0007_intelligence_resolution`, and the
+  generated-OpenAPI React workbench is now present on `main`.
 - Accepted ADR 0003: canonical contract datetimes require UTC offset zero; Provider adapters perform source-time conversion before contract construction.
 - Accepted ADR 0004: shared SQLite status columns persist lowercase string values and require real persistence round-trip contract tests.
 - Accepted ADR 0005: Alembic revision IDs, file names, stored version values, and downstream migration references must match exactly.
@@ -31,6 +32,9 @@ cloud resources, or API credits have been created by this project.
 - Accepted ADR 0007: FastAPI lifespan resources use local ownership and `try/finally` cleanup across normal and exceptional shutdown.
 - Accepted ADR 0008: Alembic creates missing parent directories for SQLite file URLs during CLI migration bootstrap.
 - Accepted ADR 0009: Wave 2 migrations use one ordered Alembic chain: `02` → `03` → `05` → `07`.
+- Accepted ADR 0010: Phase 0 retains TrendRadar as an isolated Sidecar,
+  TikHub as an explicitly gated fixed Provider, QVeris as optional dynamic
+  capability, and deterministic local retrieval without embeddings.
 - Accepted ADR 0011: Wave 3 migrations continue the single chain as `04`
   then `06`, while canonical intelligence remains outside Provider adapters.
 
@@ -246,6 +250,26 @@ cloud resources, or API credits have been created by this project.
 - No external call or actual cost occurred. Workstream `06` final review found
   no Critical, Important, P1, or P2 issues.
 
+### Workstream 08
+
+- Workstream `08` final HEAD is
+  `12f9152d6a4d754476f16e0e77f17d0b2c259896`; it was merged locally into
+  `main` with merge commit
+  `eaa38ef4b561dc0430d17e13dc6d3640efa76965`.
+- The merged frontend provides a generated OpenAPI client, local Settings,
+  Today Radar and detail views, material pool, knowledge operations,
+  job/backup visibility, Provider and budget views, and TikHub mock/dry-run
+  controls. It does not collect credentials or enable live Provider calls.
+- Review correction `12f9152` aligned the UI with backend score values on the
+  `0..100` scale and renders nested score components without exposing raw or
+  private fields.
+- Independent post-merge verification on 2026-07-20: OpenAPI regeneration had
+  no diff; frontend lint, typecheck, build, and `31` unit tests passed; six
+  Playwright scenarios passed at `1440x900`, `1024x768`, and `390x844`; the
+  backend returned `240 passed`; Ruff, mypy, and both lockfile checks passed.
+- Workstream `08` final review found no Critical or Important issues. No live
+  Provider request, credential, purchase, or cost occurred.
+
 ## Local Environment
 
 Observed on 2026-07-17:
@@ -283,14 +307,29 @@ The project will use an isolated Python 3.12 environment managed by `uv`; it wil
 - TikHub's pinned OpenAPI contains one operation whose `tags` array repeats the same tag. Inventory generation must deduplicate tags per operation.
 - TrendRadar's MCP is a useful interface, but its long-term compatibility must be contract-tested before adoption.
 - No live Provider validation has been performed.
+- Automated Phase 0 acceptance has passed against temporary SQLite databases
+  and generated non-sensitive Markdown. A user-run browser-to-backend session
+  against one retained local Workspace has not yet been accepted.
+- The Web workbench currently requires manually entered Workspace and source
+  UUIDs because discovery/creation APIs are not yet exposed.
+- The operations API exposes `attempt_count` and `error_code`, but no separate
+  `retry_reason` field; the frontend does not infer one.
+- GitHub remote creation, public author identity, push, and open-source release
+  have not been completed.
 - Alembic CLI currently uses the approved `alembic.ini` URL; if future workflows
   allow a non-default `PIR_DATABASE_URL`, the migration command must explicitly
   consume the same environment value.
 
 ## Test State
 
-The current `main` backend baseline has `240 passed`, clean Ruff check/format,
-clean mypy, a valid lockfile, Alembic revision
-`0007_intelligence_resolution (head)`, and no migration drift. Wave 3 is
-complete. Workstream `08` is the next implementation owner and must consume
-the stable generated OpenAPI contract rather than duplicate backend DTOs.
+The current `main` baseline has `240` backend tests and `31` frontend unit
+tests passing, plus `6` Playwright scenarios across desktop, tablet-width, and
+mobile viewports. Ruff, mypy, frontend lint/typecheck/build, OpenAPI drift, and
+Python/Node lockfile checks are clean. Alembic remains at the unique revision
+`0007_intelligence_resolution (head)` with no migration drift. A focused
+automated acceptance run added `12 passed` for Markdown sync/profile,
+cross-Provider resolution, Radar/feedback, restart recovery, mock ingestion,
+and Provider degradation, plus `3 passed` for budget rejection, zero-cost
+selection, and TrendRadar outage behavior. Workstreams `01` through `08` are
+merged; the remaining Phase 0 gates are user-run local acceptance and optional
+live-Provider validation, not feature-branch implementation.

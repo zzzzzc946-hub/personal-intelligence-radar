@@ -11,3 +11,24 @@ All notable changes to this project will be documented in this file.
 - Recorded TrendRadar, TikHub, QVeris, and NewsNow research snapshots.
 - Generated complete reference inventories for TikHub OpenAPI, TrendRadar MCP, and QVeris REST.
 - Defined the Phase 0 validation sequence, V0.1 vertical slice, licensing boundary, and Git coordination rules.
+- Added the complete linear SQLite/Alembic backend from `0001_shared_core` to
+  `0007_intelligence_resolution`.
+- Added read-only Markdown/FTS5 knowledge sync and confirmed ProjectProfile
+  workflows.
+- Added public trends, RSS/Atom, gated TikHub platform ingestion, canonical
+  intelligence resolution, deterministic scoring, provenance, conflicts, and
+  feedback.
+- Added Provider governance, Decimal budgets, ToolCall/cost audit, durable job
+  scheduling, retry/rate/circuit policies, restart recovery, backup, and
+  loopback-only operational APIs.
+- Added a React/TypeScript local workbench generated from FastAPI OpenAPI with
+  Today Radar, material pool, knowledge, operations, Provider/cost, settings,
+  and mock/dry-run platform workflows.
+- Added desktop and mobile Playwright coverage at `1440x900`, `1024x768`, and
+  `390x844`.
+
+### Security
+
+- Kept all Provider credentials out of the frontend and repository.
+- Kept live paid Provider calls, purchases, and broad collection disabled by
+  default; all current Provider tests use fixtures or injected transports.
