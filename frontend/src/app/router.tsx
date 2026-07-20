@@ -5,6 +5,7 @@ import { KnowledgePage } from "../features/knowledge/KnowledgePage";
 import { OperationsPage } from "../features/operations/OperationsPage";
 import { ProvidersPage } from "../features/providers/ProvidersPage";
 import { RadarPage } from "../features/radar/RadarPage";
+import { TimelinePage } from "../features/radar/TimelinePage";
 import { IntelligenceDetailPage } from "../features/radar/IntelligenceDetailPage";
 import { SettingsPage } from "../features/settings/SettingsPage";
 import { Shell } from "./Shell";
@@ -14,6 +15,7 @@ export function AppRoutes() {
     <Routes>
       <Route element={<Shell />}>
         <Route index element={<RadarPage />} />
+        <Route path="timeline" element={<TimelinePage />} />
         <Route path="intelligence/:entityKind/:entityId" element={<IntelligenceDetailPage />} />
         <Route path="materials" element={<MaterialsPage />} />
         <Route path="knowledge" element={<KnowledgePage />} />

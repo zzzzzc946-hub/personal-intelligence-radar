@@ -48,6 +48,10 @@ describe("workbench settings", () => {
       radarSort: "latest",
       radarMinScore: 100,
     });
+    expect(readSettings()).toMatchObject({
+      theme: "dark",
+      radarDensity: "compact",
+    });
 
     localStorage.setItem(WORKBENCH_SETTINGS_KEY, JSON.stringify({
       theme: "neon",
