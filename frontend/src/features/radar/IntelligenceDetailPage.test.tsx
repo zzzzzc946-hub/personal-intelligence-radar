@@ -27,7 +27,12 @@ describe("Intelligence detail page", () => {
           provenance_count: 1, conflict_count: 0, feedback_state: [], last_seen_at: "2026-07-20T04:00:00Z",
         }]), { status: 200, headers: { "content-type": "application/json" } });
       }
-      if (url.includes("/evidence") || url.includes("/conflicts")) return new Response(JSON.stringify([]), { status: 200, headers: { "content-type": "application/json" } });
+      if (url.includes("/evidence")) return new Response(JSON.stringify([
+        { id: "evidence-late", provider: "late-provider", candidate_kind: "content", source_external_id: "late", observed_at: "2026-07-20T06:00:00Z" },
+        { id: "evidence-early", provider: "early-provider", candidate_kind: "content", source_external_id: "early", observed_at: "2026-07-20T02:00:00Z" },
+        { id: "evidence-middle", provider: "middle-provider", candidate_kind: "content", source_external_id: "middle", observed_at: "2026-07-20T04:00:00Z" },
+      ]), { status: 200, headers: { "content-type": "application/json" } });
+      if (url.includes("/conflicts")) return new Response(JSON.stringify([]), { status: 200, headers: { "content-type": "application/json" } });
       return new Response(JSON.stringify({
         entity_kind: "content", entity_id: entityId, title, summary: "摘要", score: "91.00", score_components: {},
         provenance_count: 1, conflict_count: 0, feedback_state: [], last_seen_at: "2026-07-20T04:00:00Z", fields: {},
@@ -41,6 +46,11 @@ describe("Intelligence detail page", () => {
 
     expect(await screen.findByRole("heading", { name: title })).toBeVisible();
     expect(screen.getByRole("link", { name: "返回今日情报" })).toHaveAttribute("href", "/");
+    expect(screen.getAllByRole("listitem").map((item) => item.querySelector("time")?.dateTime)).toEqual([
+      "2026-07-20T02:00:00Z",
+      "2026-07-20T04:00:00Z",
+      "2026-07-20T06:00:00Z",
+    ]);
   });
 
   it("renders a safe not-found state without fetching invalid route parameters", () => {
