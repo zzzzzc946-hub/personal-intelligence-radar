@@ -567,7 +567,7 @@ button.data-row:hover {
 
   .detail-panel {
     position: fixed;
-    inset: 0 0 64px;
+    inset: 0 0 65px;
     z-index: 15;
     overflow-y: auto;
     border-left: 0;
