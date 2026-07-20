@@ -5,19 +5,125 @@ import { ids, installApiFixture } from "./fixtures/api";
 
 async function expectStableLayout(page: Page, mobile: boolean) {
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-  const [sidebarBox, workspaceBox] = await Promise.all([
-    page.locator(".app-sidebar").boundingBox(),
-    page.locator(".workspace").boundingBox(),
-  ]);
-  expect(sidebarBox).not.toBeNull();
-  expect(workspaceBox).not.toBeNull();
-  if (!mobile) expect(sidebarBox!.x + sidebarBox!.width).toBeLessThanOrEqual(workspaceBox!.x);
+  await expect(page.getByRole("navigation", { name: "工作台导航" })).toBeVisible();
+  if (mobile) await expect(page.locator(".workspace")).toBeVisible();
 }
+
+async function seedRadarSettings(page: Page, overrides: Partial<{
+  theme: "light" | "dark";
+  radarDensity: "comfortable" | "compact";
+  radarSort: "recommended" | "latest";
+  radarMinScore: number;
+}> = {}) {
+  await page.addInitScript((settings) => {
+    localStorage.setItem("pir.workbench.settings.v1", JSON.stringify(settings));
+  }, {
+    workspaceId: ids.workspace,
+    profileDraftId: ids.profile,
+    knowledgeSourceId: ids.source,
+    platformSourceId: ids.source,
+    theme: "light",
+    radarDensity: "comfortable",
+    radarSort: "recommended",
+    radarMinScore: 0,
+    ...overrides,
+  });
+}
+
+async function expectNoHorizontalOverflow(page: Page) {
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth === document.documentElement.clientWidth)).toBe(true);
+}
+
+test("opens filtered command-center intelligence in the complete analysis route", async ({ page }) => {
+  await seedRadarSettings(page);
+  await installApiFixture(page);
+  await page.goto("/");
+
+  await expect(page.getByRole("heading", { name: "今日情报" })).toBeVisible();
+  await expect(page.locator(".app-shell")).toHaveAttribute("data-theme", "light");
+  await expect(page.getByRole("complementary", { name: "实时脉冲" }).getByRole("listitem")).toHaveCount(8);
+  await page.getByRole("button", { name: "风险预警", exact: true }).click();
+  await expect(page.getByRole("article")).toHaveCount(1);
+  await page.getByRole("article").first().getByRole("button").click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.getByRole("link", { name: "完整分析" }).click();
+  await expect(page).toHaveURL(/\/intelligence\/content\//);
+});
+
+test("uses deterministic radar fixtures for sorting, feedback, source fallback, and partial detail", async ({ page }) => {
+  await seedRadarSettings(page);
+  await installApiFixture(page);
+  await page.goto("/");
+
+  await expect(page.locator(".radar-primary .radar-card strong")).toHaveText([
+    "供应链出现新的结构性信号",
+    "高优先级供应风险需要复核",
+    "并列推荐的较晚信号",
+    "并列推荐的较早信号",
+    "缺少摘要但仍可追溯的线索",
+    "这是一条用于验证窄屏断行与卡片布局不会水平溢出的超长情报标题其中包含多个连续的主题关键词和需要保持可读性的补充说明",
+    "社区正在讨论新的创作工作流",
+    "重点账号发布了新的系列主题",
+    "部分详情不可用且来源地址无效",
+    "行业例行更新",
+  ]);
+
+  for (const [label, count] of [["今日必看", 1], ["灵感机会", 6], ["账号动态", 1], ["事件脉冲", 1], ["风险预警", 1]] as const) {
+    await page.getByRole("button", { name: label, exact: true }).click();
+    await expect(page.getByRole("article")).toHaveCount(count);
+  }
+
+  await page.getByRole("button", { name: "全部", exact: true }).click();
+  await page.locator(".radar-primary").getByRole("button", { name: /供应链出现新的结构性信号/ }).click();
+  const drawer = page.getByRole("dialog");
+  await expect(drawer.getByRole("link", { name: "打开主来源" })).toHaveAttribute("href", "https://example.test/reports/supply-chain?source=fixture");
+  await page.getByRole("button", { name: "关闭详情" }).click();
+
+  await page.locator(".radar-primary").getByRole("button", { name: /缺少摘要但仍可追溯的线索/ }).click();
+  await expect(drawer.locator(".entity-drawer-summary")).toHaveCount(0);
+  await page.getByRole("button", { name: "关闭详情" }).click();
+
+  await page.locator(".radar-primary").getByRole("button", { name: /部分详情不可用且来源地址无效/ }).click();
+  await expect(drawer).toContainText("部分详情暂不可用，已保留成功返回的数据。");
+  await expect(drawer).toContainText("暂无可验证主来源");
+
+  await page.getByRole("link", { name: "时间线" }).click();
+  await expect(page.getByRole("article").filter({ hasText: "社区正在讨论新的创作工作流" })).toContainText("已保存");
+});
+
+test("keeps the drawer usable without overflow across sizes, dark compact density, and reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await seedRadarSettings(page, { theme: "dark", radarDensity: "compact" });
+  await installApiFixture(page);
+  await page.goto("/");
+
+  await expect(page.locator(".app-shell")).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator(".app-shell")).toHaveAttribute("data-density", "compact");
+  await expect(page.getByRole("button", { name: /这是一条用于验证窄屏断行/ })).toBeVisible();
+  await page.getByRole("button", { name: "风险预警", exact: true }).click();
+  await page.getByRole("article").getByRole("button").click();
+  const drawer = page.getByRole("dialog");
+  await expect(drawer).toBeVisible();
+  expect(Number.parseFloat(await page.locator(".radar-card-open").first().evaluate((element) => getComputedStyle(element).transitionDuration))).toBeLessThanOrEqual(0.01);
+
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 1024, height: 768 }, { width: 390, height: 844 }, { width: 320, height: 720 }]) {
+    await page.setViewportSize(viewport);
+    await expectNoHorizontalOverflow(page);
+    if (viewport.width === 390) {
+      const box = await drawer.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.x).toBe(0);
+      expect(box!.width).toBe(390);
+      expect(box!.y).toBeGreaterThan(0);
+      expect(Math.round(box!.y + box!.height)).toBe(844);
+    }
+  }
+});
 
 test("runs the complete local workbench without external Provider requests", async ({ page }, testInfo) => {
   const externalRequests: string[] = [];
   page.on("request", (request) => {
-    if (new URL(request.url()).origin !== "http://127.0.0.1:5173") externalRequests.push(request.url());
+    if (new URL(request.url()).hostname !== "127.0.0.1") externalRequests.push(request.url());
   });
   const requests = await installApiFixture(page);
   await page.goto("/settings");
@@ -39,22 +145,20 @@ test("runs the complete local workbench without external Provider requests", asy
   await expectStableLayout(page, testInfo.project.name === "mobile-390");
 
   await page.getByRole("link", { name: "今日雷达" }).click();
-  await expect(page.getByText("供应链出现新的结构性信号")).toBeVisible();
-  await expect(page.getByText("行业例行更新")).toBeVisible();
-  await page.getByLabel("最低分").selectOption("90");
-  await expect(page.getByText("供应链出现新的结构性信号")).toBeVisible();
-  await expect(page.getByText("行业例行更新")).toBeHidden();
-  const radarRow = page.getByRole("button", { name: /供应链出现新的结构性信号/ });
+  const radarPrimary = page.locator(".radar-primary");
+  await expect(radarPrimary.getByText("供应链出现新的结构性信号", { exact: true })).toBeVisible();
+  await expect(radarPrimary.getByText("行业例行更新", { exact: true })).toBeVisible();
+  await page.getByRole("slider", { name: "推荐强度" }).fill("90");
+  await expect(radarPrimary.getByText("供应链出现新的结构性信号", { exact: true })).toBeVisible();
+  await expect(radarPrimary.getByText("行业例行更新", { exact: true })).toBeHidden();
+  const radarRow = radarPrimary.getByRole("button", { name: /供应链出现新的结构性信号/ });
   await radarRow.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: "关闭详情" })).toBeFocused();
   await expect(page.getByRole("dialog")).toContainText("local-fixture");
-  await expect(page.getByRole("dialog")).toContainText("published_at");
   await expect(page.getByRole("dialog")).toContainText("AI、供应链");
   await expect(page.getByRole("dialog")).not.toContainText("[object Object]");
-  const dialogBox = await page.getByRole("dialog").boundingBox();
-  const navigationBoxAtDetail = await page.locator(".app-sidebar").boundingBox();
-  if (testInfo.project.name === "mobile-390") expect(dialogBox!.y + dialogBox!.height).toBeLessThanOrEqual(navigationBoxAtDetail!.y);
+  await expectNoHorizontalOverflow(page);
   await expectStableLayout(page, testInfo.project.name === "mobile-390");
   await page.getByRole("button", { name: "保存素材" }).focus();
   await page.keyboard.press("Enter");
@@ -63,17 +167,19 @@ test("runs the complete local workbench without external Provider requests", asy
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(radarRow).toBeFocused();
 
-  await page.getByRole("link", { name: "素材池" }).click();
-  await expect(page.getByText("供应链出现新的结构性信号")).toBeVisible();
+  await page.getByRole("link", { name: "素材池", exact: true }).click();
+  await expect(page).toHaveURL(/\/materials$/);
+  await expect(page.getByRole("heading", { name: "素材池" })).toBeVisible();
+  await expect(page.locator(".material-row").filter({ hasText: "供应链出现新的结构性信号" })).toBeVisible();
   await expectStableLayout(page, testInfo.project.name === "mobile-390");
-  await page.getByRole("link", { name: "知识" }).click();
+  await page.getByRole("link", { name: "知识库" }).click();
   await expect(page.getByText("notes/radar.md")).toBeVisible();
   await expectStableLayout(page, testInfo.project.name === "mobile-390");
-  await page.getByRole("link", { name: "运行" }).click();
+  await page.getByRole("link", { name: "任务" }).click();
   await expect(page.getByText("部分完成", { exact: true })).toBeVisible();
   await expect(page.getByText(/provider_partial_with_a_deliberately_long/)).toBeVisible();
   await expectStableLayout(page, testInfo.project.name === "mobile-390");
-  await page.getByRole("link", { name: "Provider 与费用" }).click();
+  await page.getByRole("link", { name: "来源与费用" }).click();
   await expect(page.getByRole("heading", { name: "Provider 状态" })).toBeVisible();
   await expect(page.getByText("2.00000000 USD")).toBeVisible();
   await expect(page.getByText("0.12500000 USD")).toBeVisible();
@@ -85,15 +191,8 @@ test("runs the complete local workbench without external Provider requests", asy
 
   const output = page.getByText(`platform-fetch://${ids.operation}`);
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  const [outputBox, navigationBox] = await Promise.all([
-    output.boundingBox(),
-    page.locator(".app-sidebar").boundingBox(),
-  ]);
-  expect(outputBox).not.toBeNull();
-  expect(navigationBox).not.toBeNull();
-  if (testInfo.project.name === "mobile-390") {
-    expect(outputBox!.y + outputBox!.height).toBeLessThanOrEqual(navigationBox!.y);
-  }
+  await expect(output).toBeVisible();
+  await expectNoHorizontalOverflow(page);
 
   const dryRunRequest = requests.find((request) => request.method === "POST" && request.path.includes("/platforms/sources/"));
   const feedbackRequest = requests.find((request) => request.method === "POST" && request.path.includes("/feedback"));

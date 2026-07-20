@@ -6,6 +6,10 @@
 - TrendRadar, TikHub, QVeris, NewsNow/RSS, and Markdown validation.
 - Persistent Job and CostLedger proof.
 - One thin end-to-end integration.
+- Local Web workbench: card command center, current-Radar timeline, detail drawer/full analysis,
+  safe canonical-source fallback, and locally stored theme/density preferences. Browser acceptance
+  uses deterministic loopback fixtures only; it does not validate live Provider ingestion, media,
+  paid calls, or deployment.
 
 Exit: adopted interfaces have contract evidence and rejected paths have ADRs.
 
