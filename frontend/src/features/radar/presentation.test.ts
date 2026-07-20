@@ -6,6 +6,7 @@ import {
   filterRadarItems,
   groupRadarByTime,
   latestPulse,
+  summarizeRadarResponse,
   sortRadarItems,
 } from "./presentation";
 
@@ -84,6 +85,21 @@ describe("radar presentation", () => {
       afternoon: ["afternoon"],
       morning: ["morning"],
       earlier: ["earlier"],
+    });
+  });
+
+  it("summarizes only the current response against local calendar boundaries", () => {
+    const now = new Date(2026, 6, 20, 12, 0);
+    const values = [
+      item({ score: "90.00", feedback_state: [], last_seen_at: new Date(2026, 6, 20, 0, 0).toISOString() }),
+      item({ score: "89.99", feedback_state: ["saved"], last_seen_at: new Date(2026, 6, 19, 23, 59).toISOString() }),
+      item({ score: "99.00", feedback_state: [], last_seen_at: new Date(2026, 6, 21, 0, 0).toISOString() }),
+    ];
+
+    expect(summarizeRadarResponse(values, now)).toEqual({
+      todayAdded: 1,
+      highRelevance: 2,
+      pendingTracking: 2,
     });
   });
 });

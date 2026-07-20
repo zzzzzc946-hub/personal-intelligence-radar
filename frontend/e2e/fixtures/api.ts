@@ -1,4 +1,4 @@
-import type { Page, Route } from "@playwright/test";
+import type { BrowserContext, Route } from "@playwright/test";
 
 import type { components } from "../../src/api/schema";
 
@@ -140,6 +140,21 @@ const radar = [{
   last_seen_at: "2026-07-20T04:30:00Z",
 }] satisfies components["schemas"]["RadarItemResponse"][];
 
+export function expectedRadarHeader(now = new Date()) {
+  const todayAdded = radar.filter((item) => {
+    const observed = new Date(item.last_seen_at);
+    return observed.getFullYear() === now.getFullYear()
+      && observed.getMonth() === now.getMonth()
+      && observed.getDate() === now.getDate();
+  }).length;
+  return {
+    localDate: new Intl.DateTimeFormat("zh-CN", { year: "numeric", month: "long", day: "numeric" }).format(now),
+    todayAdded,
+    highRelevance: radar.filter((item) => Number(item.score) >= 90).length,
+    pendingTracking: radar.filter((item) => item.feedback_state.length === 0).length,
+  };
+}
+
 const detailFields: Record<string, Record<string, unknown>> = {
   [ids.entity]: { source_url: "https://example.test/reports/supply-chain?source=fixture" },
   [ids.partialEntity]: { source_url: "javascript:alert('invalid-fixture-url')" },
@@ -161,13 +176,13 @@ const allowedFrontendResourceTypes = new Set([
   "manifest",
 ]);
 
-export async function installApiFixture(page: Page) {
+export async function installApiFixture(context: BrowserContext) {
   const requests: Array<{ method: string; path: string; body: unknown }> = [];
   const blockedRequests: string[] = [];
   const escapedRequests: string[] = [];
   let frontendOrigin: string | undefined;
   let feedbackState: string[] = [];
-  await page.route("**/*", async (route) => {
+  await context.route("**/*", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
     if (!frontendOrigin && request.isNavigationRequest() && request.resourceType() === "document" && url.hostname === "127.0.0.1") frontendOrigin = url.origin;

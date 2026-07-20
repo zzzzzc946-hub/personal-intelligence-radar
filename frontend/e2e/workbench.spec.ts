@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 
-import { ids, installApiFixture } from "./fixtures/api";
+import { expectedRadarHeader, ids, installApiFixture } from "./fixtures/api";
 
 async function expectStableLayout(page: Page, mobile: boolean) {
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
@@ -67,7 +67,10 @@ async function expectHorizontallyContained(locator: Locator, viewportWidth: numb
 async function expectDrawerGeometry(page: Page, viewport: { width: number; height: number }) {
   const drawer = page.getByRole("dialog");
   const drawerBox = await drawer.boundingBox();
+  const closeButtonBox = await drawer.getByRole("button", { name: "关闭详情" }).boundingBox();
   expect(drawerBox).not.toBeNull();
+  expect(closeButtonBox).not.toBeNull();
+  expect(Math.abs(closeButtonBox!.width - closeButtonBox!.height)).toBeLessThanOrEqual(1);
   if (viewport.width <= 390) {
     expect(drawerBox!.x).toBe(0);
     expect(drawerBox!.width).toBe(viewport.width);
@@ -98,11 +101,28 @@ async function expectDrawerGeometry(page: Page, viewport: { width: number; heigh
 
 test("opens filtered command-center intelligence in the complete analysis route", async ({ page }) => {
   await seedRadarSettings(page);
-  await installApiFixture(page);
+  await installApiFixture(page.context());
   await page.goto("/");
 
   await expect(page.getByRole("heading", { name: "今日情报" })).toBeVisible();
+  const header = expectedRadarHeader();
+  await expect(page.locator(".radar-header-context > time")).toHaveText(header.localDate);
+  await expect(page.getByRole("group", { name: "当前响应统计" })).toContainText(`今日新增${header.todayAdded}`);
+  await expect(page.getByRole("group", { name: "当前响应统计" })).toContainText(`高相关${header.highRelevance}`);
+  await expect(page.getByRole("group", { name: "当前响应统计" })).toContainText(`待跟踪${header.pendingTracking}`);
+  await expect(page.getByText("本地服务", { exact: true })).toBeVisible();
   await expect(page.locator(".app-shell")).toHaveAttribute("data-theme", "light");
+  await expect(page.getByRole("complementary", { name: "实时脉冲" }).getByRole("listitem")).toHaveCount(8);
+  const advancedToggle = page.getByRole("button", { name: "高级筛选" });
+  await expect(advancedToggle).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByLabel("排序")).toBeHidden();
+  await advancedToggle.click();
+  await expect(advancedToggle).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByLabel("排序")).toBeVisible();
+  const pulseToggle = page.getByRole("button", { name: "收起实时脉冲" });
+  await pulseToggle.click();
+  await expect(page.getByRole("complementary", { name: "实时脉冲" }).getByRole("listitem")).toHaveCount(0);
+  await page.getByRole("button", { name: "展开实时脉冲" }).click();
   await expect(page.getByRole("complementary", { name: "实时脉冲" }).getByRole("listitem")).toHaveCount(8);
   await page.getByRole("button", { name: "风险预警", exact: true }).click();
   await expect(page.getByRole("article")).toHaveCount(1);
@@ -114,7 +134,7 @@ test("opens filtered command-center intelligence in the complete analysis route"
 
 test("uses deterministic radar fixtures for sorting, feedback, source fallback, and partial detail", async ({ page }) => {
   await seedRadarSettings(page);
-  await installApiFixture(page);
+  await installApiFixture(page.context());
   await page.goto("/");
 
   await expect(page.locator(".radar-primary .radar-card strong")).toHaveText([
@@ -130,7 +150,7 @@ test("uses deterministic radar fixtures for sorting, feedback, source fallback, 
     "行业例行更新",
   ]);
 
-  for (const [label, count] of [["今日必看", 1], ["灵感机会", 6], ["账号动态", 1], ["事件脉冲", 1], ["风险预警", 1]] as const) {
+  for (const [label, count] of [["今日必看", 1], ["灵感素材", 6], ["账号机会", 1], ["事件跟踪", 1], ["风险预警", 1]] as const) {
     await page.getByRole("button", { name: label, exact: true }).click();
     await expect(page.getByRole("article")).toHaveCount(count);
   }
@@ -139,6 +159,7 @@ test("uses deterministic radar fixtures for sorting, feedback, source fallback, 
   await page.locator(".radar-primary").getByRole("button", { name: /供应链出现新的结构性信号/ }).click();
   const drawer = page.getByRole("dialog");
   await expect(drawer.getByRole("link", { name: "打开主来源" })).toHaveAttribute("href", "https://example.test/reports/supply-chain?source=fixture");
+  await expect(drawer.getByRole("link", { name: "打开主来源" })).toContainText("example.test");
   await page.getByRole("button", { name: "关闭详情" }).click();
 
   await page.locator(".radar-primary").getByRole("button", { name: /缺少摘要但仍可追溯的线索/ }).click();
@@ -164,7 +185,7 @@ test("uses deterministic radar fixtures for sorting, feedback, source fallback, 
 test("keeps the drawer usable without overflow across sizes, dark compact density, and reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await seedRadarSettings(page, { theme: "dark", radarDensity: "compact" });
-  await installApiFixture(page);
+  await installApiFixture(page.context());
   await page.goto("/");
 
   await expect(page.locator(".app-shell")).toHaveAttribute("data-theme", "dark");
@@ -185,7 +206,7 @@ test("keeps the drawer usable without overflow across sizes, dark compact densit
 });
 
 test("runs the complete local workbench without external Provider requests", async ({ page }, testInfo) => {
-  const fixture = await installApiFixture(page);
+  const fixture = await installApiFixture(page.context());
   await page.goto("/settings");
 
   const workspaceInput = page.getByLabel("Workspace ID");
@@ -215,6 +236,12 @@ test("runs the complete local workbench without external Provider requests", asy
   await radarRow.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: "关闭详情" })).toBeFocused();
+  await expect(page.locator(".app-header")).toHaveAttribute("inert", "");
+  await expect(page.locator(".workspace")).toHaveAttribute("inert", "");
+  expect(await page.getByRole("dialog").evaluate((element) => element.closest(".workspace") === null)).toBe(true);
+  expect(await page.evaluate(() => document.elementFromPoint(2, 2)?.classList.contains("entity-modal-backdrop"))).toBe(true);
+  await page.getByRole("link", { name: "时间线" }).evaluate((element) => (element as HTMLElement).focus());
+  await expect(page.getByRole("button", { name: "关闭详情" })).toBeFocused();
   await expect(page.getByRole("dialog")).toContainText("local-fixture");
   await expect(page.getByRole("dialog")).toContainText("AI、供应链");
   await expect(page.getByRole("dialog")).not.toContainText("[object Object]");
@@ -226,6 +253,8 @@ test("runs the complete local workbench without external Provider requests", asy
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(radarRow).toBeFocused();
+  await expect(page.locator(".app-header")).not.toHaveAttribute("inert", "");
+  await expect(page.locator(".workspace")).not.toHaveAttribute("inert", "");
 
   await page.getByRole("link", { name: "素材池", exact: true }).click();
   await expect(page).toHaveURL(/\/materials$/);
@@ -289,6 +318,26 @@ test("runs the complete local workbench without external Provider requests", asy
   expect(fixture.escapedRequests).toEqual([escapedUrl]);
   await expectStableLayout(page, testInfo.project.name === "mobile-390");
   await page.screenshot({ path: testInfo.outputPath(`${testInfo.project.name}.png`) });
+});
+
+test("blocks canonical blank source navigation before the popup can reach the network", async ({ page, context }) => {
+  await seedRadarSettings(page);
+  const fixture = await installApiFixture(page.context());
+  const failedRequests: string[] = [];
+  context.on("requestfailed", (request) => failedRequests.push(request.url()));
+  await page.goto("/");
+  await page.locator(".radar-primary").getByRole("button", { name: /供应链出现新的结构性信号/ }).click();
+  const sourceLink = page.getByRole("link", { name: "打开主来源" });
+  const sourceUrl = "https://example.test/reports/supply-chain?source=fixture";
+
+  const popupPromise = page.waitForEvent("popup");
+  await sourceLink.click();
+  const popup = await popupPromise;
+
+  await expect.poll(() => fixture.blockedRequests).toEqual([sourceUrl]);
+  await expect.poll(() => failedRequests).toContain(sourceUrl);
+  expect(fixture.requests.every((request) => request.path.startsWith("/api/v1/"))).toBe(true);
+  await popup.close();
 });
 
 test("shows the unconfigured empty state without API traffic", async ({ page }) => {

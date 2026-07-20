@@ -20,6 +20,12 @@ export type RadarTimeGroup = {
   items: RadarViewModel[];
 };
 
+export type RadarResponseSummary = {
+  todayAdded: number;
+  highRelevance: number;
+  pendingTracking: number;
+};
+
 export function classifyPurpose(item: RadarItem): PurposeCategory {
   if (item.conflict_count > 0) return "risk";
   if (Number(item.score) >= 90) return "must";
@@ -49,6 +55,21 @@ export function filterRadarItems(items: readonly RadarItem[], filters: RadarFilt
 
 export function latestPulse(items: readonly RadarItem[], limit = 8): RadarViewModel[] {
   return sortRadarItems(items, "latest").slice(0, limit);
+}
+
+function isSameLocalCalendarDay(value: string, now: Date) {
+  const observed = new Date(value);
+  return observed.getFullYear() === now.getFullYear()
+    && observed.getMonth() === now.getMonth()
+    && observed.getDate() === now.getDate();
+}
+
+export function summarizeRadarResponse(items: readonly RadarItem[], now = new Date()): RadarResponseSummary {
+  return items.reduce<RadarResponseSummary>((summary, item) => ({
+    todayAdded: summary.todayAdded + Number(isSameLocalCalendarDay(item.last_seen_at, now)),
+    highRelevance: summary.highRelevance + Number(Number(item.score) >= 90),
+    pendingTracking: summary.pendingTracking + Number(item.feedback_state.length === 0),
+  }), { todayAdded: 0, highRelevance: 0, pendingTracking: 0 });
 }
 
 function localTime(now: Date, hours: number) {

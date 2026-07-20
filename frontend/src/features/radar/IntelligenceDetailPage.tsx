@@ -3,13 +3,12 @@ import { Link, useParams } from "react-router-dom";
 import { EmptyState } from "../../components/EmptyState";
 import { PageHeader } from "../../components/PageHeader";
 import { useSettings } from "../settings/SettingsContext";
-import { hasRadarSettings } from "../settings/settings";
+import { hasRadarSettings, UUID_PATTERN } from "../settings/settings";
 import { useEntityDetail } from "./api";
 import type { EntityIdentity, EntityKind } from "./api";
-import { EntityDetailSections } from "./EntityDrawer";
+import { EntityDetailMeta, EntityDetailSections } from "./EntityDrawer";
 import { FeedbackActions } from "./FeedbackActions";
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const entityKinds: readonly EntityKind[] = ["account", "content", "event"];
 
 function routeIdentity(entityKind: string | undefined, entityId: string | undefined): EntityIdentity | null {
@@ -27,7 +26,7 @@ export function IntelligenceDetailPage() {
   if (!hasRadarSettings(settings)) return <><PageHeader title="完整分析" /><EmptyState title="尚未配置 Workspace"><p>请在设置中保存有效的 Workspace ID 与 Profile Draft ID。</p></EmptyState></>;
 
   return <div className="intelligence-detail-page">
-    <PageHeader title={detail.data?.detail?.title ?? "完整分析"} />
+    <PageHeader title={detail.data?.detail?.title ?? "完整分析"} actions={detail.data?.detail ? <EntityDetailMeta item={detail.data.detail} /> : null} />
     <Link className="back-to-radar" to="/">返回今日情报</Link>
     {detail.isLoading ? <p>正在加载详情...</p> : null}
     {detail.isError ? <p role="alert">无法加载情报详情。</p> : null}

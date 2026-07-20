@@ -1,12 +1,15 @@
+import { ChevronDown, SlidersHorizontal } from "lucide-react";
+import { useState } from "react";
+
 import { useSettings } from "../settings/SettingsContext";
 import type { PurposeFilter } from "./presentation";
 
 const purposeFilters: ReadonlyArray<{ value: PurposeFilter; label: string }> = [
   { value: "all", label: "全部" },
   { value: "must", label: "今日必看" },
-  { value: "idea", label: "灵感机会" },
-  { value: "account", label: "账号动态" },
-  { value: "event", label: "事件脉冲" },
+  { value: "idea", label: "灵感素材" },
+  { value: "account", label: "账号机会" },
+  { value: "event", label: "事件跟踪" },
   { value: "risk", label: "风险预警" },
 ];
 
@@ -15,6 +18,7 @@ export function RadarFilters({ purpose, onPurposeChange }: {
   onPurposeChange: (purpose: PurposeFilter) => void;
 }) {
   const { settings, save } = useSettings();
+  const [advancedOpen, setAdvancedOpen] = useState(false);
   const update = (next: Partial<typeof settings>) => save({ ...settings, ...next });
 
   return (
@@ -32,9 +36,12 @@ export function RadarFilters({ purpose, onPurposeChange }: {
       <div className="radar-preference-controls">
         <label>推荐强度<input type="range" min="0" max="100" step="5" value={settings.radarMinScore} onChange={(event) => update({ radarMinScore: Number(event.target.value) })} /></label>
         <output aria-label="最低推荐强度">{settings.radarMinScore}</output>
+        <button type="button" className="radar-advanced-toggle" aria-expanded={advancedOpen} aria-controls="radar-advanced-filters" onClick={() => setAdvancedOpen((open) => !open)}><SlidersHorizontal aria-hidden="true" size={16} />高级筛选<ChevronDown aria-hidden="true" size={15} /></button>
+        <button type="button" className="radar-clear-filters" onClick={() => { onPurposeChange("all"); update({ radarMinScore: 0 }); }}>清除筛选</button>
+      </div>
+      <div id="radar-advanced-filters" className="radar-advanced-filters" hidden={!advancedOpen}>
         <label>排序<select value={settings.radarSort} onChange={(event) => update({ radarSort: event.target.value as typeof settings.radarSort })}><option value="recommended">推荐优先</option><option value="latest">最新优先</option></select></label>
         <label>密度<select value={settings.radarDensity} onChange={(event) => update({ radarDensity: event.target.value as typeof settings.radarDensity })}><option value="comfortable">舒适</option><option value="compact">紧凑</option></select></label>
-        <button type="button" className="radar-clear-filters" onClick={() => { onPurposeChange("all"); update({ radarMinScore: 0 }); }}>清除筛选</button>
       </div>
     </section>
   );

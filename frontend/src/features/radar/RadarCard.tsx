@@ -4,9 +4,9 @@ import type { PurposeCategory, RadarViewModel } from "./presentation";
 
 const purposeLabels: Record<PurposeCategory, string> = {
   must: "今日必看",
-  idea: "灵感机会",
-  account: "账号动态",
-  event: "事件脉冲",
+  idea: "灵感素材",
+  account: "账号机会",
+  event: "事件跟踪",
   risk: "风险预警",
 };
 

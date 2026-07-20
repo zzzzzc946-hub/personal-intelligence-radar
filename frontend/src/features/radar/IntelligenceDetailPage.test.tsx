@@ -60,4 +60,22 @@ describe("Intelligence detail page", () => {
     expect(screen.getByRole("heading", { level: 1, name: "未找到情报" })).toBeVisible();
     expect(fetchSpy).not.toHaveBeenCalled();
   });
+
+  it("accepts RFC 9562 version 8 UUID route parameters through the shared validator", async () => {
+    const version8EntityId = "00000000-0000-8000-8000-000000000010";
+    localStorage.setItem(WORKBENCH_SETTINGS_KEY, JSON.stringify({ workspaceId, profileDraftId }));
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = (input as Request).url;
+      if (url.includes("/evidence") || url.includes("/conflicts")) return new Response(JSON.stringify([]), { status: 200, headers: { "content-type": "application/json" } });
+      return new Response(JSON.stringify({
+        entity_kind: "content", entity_id: version8EntityId, title, summary: "摘要", score: "91.00", score_components: {},
+        provenance_count: 1, conflict_count: 0, feedback_state: [], last_seen_at: "2026-07-20T04:00:00Z", fields: {},
+      }), { status: 200, headers: { "content-type": "application/json" } });
+    });
+
+    renderWorkbench(<AppRoutes />, `/intelligence/content/${version8EntityId}`);
+
+    expect(await screen.findByRole("heading", { name: title })).toBeVisible();
+    expect(fetchSpy).toHaveBeenCalledTimes(3);
+  });
 });

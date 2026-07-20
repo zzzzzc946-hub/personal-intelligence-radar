@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { EmptyState } from "../../components/EmptyState";
-import { PageHeader } from "../../components/PageHeader";
-import { StatusBadge } from "../../components/StatusBadge";
 import { useSettings } from "../settings/SettingsContext";
 import { hasRadarSettings } from "../settings/settings";
 import { useRadar } from "./api";
@@ -10,6 +8,7 @@ import type { RadarItem } from "./api";
 import { EntityDrawer } from "./EntityDrawer";
 import { RadarCard } from "./RadarCard";
 import { RadarFilters } from "./RadarFilters";
+import { RadarHeader } from "./RadarHeader";
 import { RadarPulse } from "./RadarPulse";
 import { RadarSkeleton } from "./RadarSkeleton";
 import { filterRadarItems, latestPulse, sortRadarItems } from "./presentation";
@@ -36,11 +35,11 @@ export function RadarPage() {
   };
 
   if (!hasRadarSettings(settings)) {
-    return <><PageHeader title="今日情报" /><EmptyState title="尚未配置 Workspace"><p>请在设置中保存有效的 Workspace ID 与 Profile Draft ID。</p></EmptyState></>;
+    return <><RadarHeader items={[]} status="unavailable" /><EmptyState title="尚未配置 Workspace"><p>请在设置中保存有效的 Workspace ID 与 Profile Draft ID。</p></EmptyState></>;
   }
   return (
     <>
-      <PageHeader title="今日情报" actions={<StatusBadge status={radar.isLoading ? "running" : radar.isError ? "failure" : "success"} />} />
+      <RadarHeader items={radar.data ?? []} status={radar.isLoading ? "running" : radar.isError ? "failure" : "success"} />
       <RadarFilters purpose={purpose} onPurposeChange={setPurpose} />
       {radar.isError ? <p role="alert" className="error-banner">无法加载今日雷达。请检查本地服务与设置。</p> : null}
       {radar.isLoading ? <RadarSkeleton /> : null}

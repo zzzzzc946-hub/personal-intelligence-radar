@@ -1,4 +1,5 @@
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, ChevronDown, ChevronUp } from "lucide-react";
+import { useState } from "react";
 
 import { PurposeLabel } from "./RadarCard";
 import type { RadarViewModel } from "./presentation";
@@ -11,10 +12,12 @@ export function RadarPulse({ items, onOpen }: {
   items: readonly RadarViewModel[];
   onOpen: (item: RadarViewModel, trigger: HTMLButtonElement) => void;
 }) {
+  const [expanded, setExpanded] = useState(true);
+  const listId = "radar-pulse-items";
   return (
     <aside className="radar-pulse" aria-label="实时脉冲">
-      <div className="radar-pulse-heading"><p className="eyebrow">LATEST EIGHT</p><h2>实时脉冲</h2></div>
-      <ol>
+      <div className="radar-pulse-heading"><div><p className="eyebrow">LATEST EIGHT</p><h2>实时脉冲</h2></div><button type="button" className="radar-pulse-toggle" aria-expanded={expanded} aria-controls={listId} aria-label={expanded ? "收起实时脉冲" : "展开实时脉冲"} onClick={() => setExpanded((value) => !value)}>{expanded ? <ChevronUp aria-hidden="true" size={18} /> : <ChevronDown aria-hidden="true" size={18} />}</button></div>
+      <ol id={listId} hidden={!expanded}>
         {items.map((item) => <li key={`${item.entity_kind}:${item.entity_id}`}><button type="button" onClick={(event) => onOpen(item, event.currentTarget)}>
           <span><PurposeLabel purpose={item.purpose} /><time dateTime={item.last_seen_at}>{formatRadarTime(item.last_seen_at)}</time></span>
           <strong>{item.title}</strong>

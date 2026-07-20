@@ -28,6 +28,7 @@ function formatFeedbackState(states: string[]) {
   const labels: Record<string, string> = {
     saved: "已保存",
     relevant: "已标相关",
+    dismissed: "已忽略",
     not_relevant: "已忽略",
   };
   return states.map((state) => labels[state] ?? state).join("、");

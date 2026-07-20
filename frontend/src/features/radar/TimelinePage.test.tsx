@@ -43,7 +43,7 @@ describe("Full Timeline", () => {
         score_components: {},
         provenance_count: 3,
         conflict_count: 1,
-        feedback_state: ["saved"],
+        feedback_state: ["saved", "dismissed", "not_relevant"],
         last_seen_at: "2026-07-20T10:42:00Z",
       },
     ]), { status: 200, headers: { "content-type": "application/json" } }));
@@ -60,6 +60,7 @@ describe("Full Timeline", () => {
     expect(within(afternoon!).getByRole("article")).toHaveTextContent("3 个来源");
     expect(within(afternoon!).getByRole("article")).toHaveTextContent("1 个冲突");
     expect(within(afternoon!).getByRole("article")).toHaveTextContent("已保存");
+    expect(within(afternoon!).getByRole("article")).toHaveTextContent("已保存、已忽略、已忽略");
     expect(screen.queryByText("This field must not appear in the timeline.")).not.toBeInTheDocument();
   });
 });

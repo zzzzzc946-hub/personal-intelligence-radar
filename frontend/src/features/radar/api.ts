@@ -90,6 +90,27 @@ export function useFeedback(settings: WorkbenchSettings, identity: EntityIdentit
       if (error || !data) throw new Error("反馈提交失败");
       return data;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["radar", settings.workspaceId, settings.profileDraftId] }),
+    onSuccess: (response) => {
+      if (!identity) return;
+      const radarKey = ["radar", settings.workspaceId, settings.profileDraftId] as const;
+      const entityKey = ["entity", settings.workspaceId, settings.profileDraftId, identity.entity_kind, identity.entity_id] as const;
+      const feedbackFields = {
+        feedback_state: response.feedback_state,
+        score: response.score,
+        score_components: response.score_components,
+      };
+
+      queryClient.setQueryData<RadarItem[]>(radarKey, (items) => items?.map((item) => (
+        item.entity_kind === identity.entity_kind && item.entity_id === identity.entity_id
+          ? { ...item, ...feedbackFields }
+          : item
+      )));
+      queryClient.setQueryData<EntityDetailData>(entityKey, (current) => current?.detail
+        ? { ...current, detail: { ...current.detail, ...feedbackFields } }
+        : current);
+
+      void queryClient.invalidateQueries({ queryKey: radarKey });
+      void queryClient.invalidateQueries({ queryKey: entityKey, refetchType: "none" });
+    },
   });
 }

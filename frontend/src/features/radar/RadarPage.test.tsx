@@ -1,7 +1,8 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { AppRoutes } from "../../app/router";
 import { WORKBENCH_SETTINGS_KEY } from "../settings/settings";
 import { RadarPage } from "./RadarPage";
 import { renderWorkbench } from "../../test/render";
@@ -51,10 +52,17 @@ describe("Today Radar", () => {
     vi.restoreAllMocks();
   });
 
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("shows a structured unconfigured state without fetching", () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     renderWorkbench(<RadarPage />);
     expect(screen.getByRole("heading", { name: "尚未配置 Workspace" })).toBeVisible();
+    expect(screen.getByText("本地服务")).toBeVisible();
+    expect(screen.getByText("不可用")).toBeVisible();
+    expect(screen.queryByText("成功")).not.toBeInTheDocument();
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
@@ -85,6 +93,23 @@ describe("Today Radar", () => {
     expect(within(cards).queryByText(radarItems[1].title)).not.toBeInTheDocument();
   });
 
+  it("labels the current local date and deterministic current-response counts", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date(2026, 6, 20, 12, 0));
+    localStorage.setItem(WORKBENCH_SETTINGS_KEY, JSON.stringify({ workspaceId, profileDraftId }));
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify(radarItems), { status: 200, headers: { "content-type": "application/json" } }));
+
+    renderWorkbench(<RadarPage />);
+
+    await findRadarCards();
+    expect(screen.getByText("2026年7月20日")).toBeVisible();
+    const responseStats = screen.getByRole("group", { name: "当前响应统计" });
+    expect(within(responseStats).getByText("今日新增").parentElement).toHaveTextContent("今日新增2");
+    expect(within(responseStats).getByText("高相关").parentElement).toHaveTextContent("高相关1");
+    expect(within(responseStats).getByText("待跟踪").parentElement).toHaveTextContent("待跟踪0");
+    expect(screen.getByText("本地服务")).toBeVisible();
+  });
+
   it("uses the backend 0 to 100 score scale for minimum score filters", async () => {
     localStorage.setItem(WORKBENCH_SETTINGS_KEY, JSON.stringify({ workspaceId, profileDraftId }));
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify(radarItems), { status: 200, headers: { "content-type": "application/json" } }));
@@ -104,6 +129,13 @@ describe("Today Radar", () => {
     renderWorkbench(<RadarPage />);
 
     await findRadarCards();
+    const advancedToggle = screen.getByRole("button", { name: "高级筛选" });
+    expect(advancedToggle).toHaveAttribute("aria-expanded", "false");
+    expect(advancedToggle).toHaveAttribute("aria-controls", "radar-advanced-filters");
+    expect(screen.getByLabelText("排序")).not.toBeVisible();
+    expect(screen.getByRole("button", { name: "清除筛选" })).toBeVisible();
+    await user.click(advancedToggle);
+    expect(advancedToggle).toHaveAttribute("aria-expanded", "true");
     fireEvent.change(screen.getByLabelText("推荐强度"), { target: { value: "90" } });
     await user.selectOptions(screen.getByLabelText("排序"), "latest");
     await user.selectOptions(screen.getByLabelText("密度"), "compact");
@@ -133,7 +165,7 @@ describe("Today Radar", () => {
     expect(within(cards).getAllByRole("article")[0]).toHaveTextContent("脉冲情报 1");
     const pulse = screen.getByRole("complementary", { name: "实时脉冲" });
     expect(within(pulse).getAllByRole("listitem")).toHaveLength(8);
-    expect(within(pulse).getAllByRole("button").map((button) => button.textContent)).toEqual([
+    expect(within(pulse).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
       expect.stringContaining("脉冲情报 10"),
       expect.stringContaining("脉冲情报 9"),
       expect.stringContaining("脉冲情报 8"),
@@ -143,6 +175,24 @@ describe("Today Radar", () => {
       expect.stringContaining("脉冲情报 4"),
       expect.stringContaining("脉冲情报 3"),
     ]);
+  });
+
+  it("exposes an accessible pulse collapse control without changing the latest-eight items", async () => {
+    localStorage.setItem(WORKBENCH_SETTINGS_KEY, JSON.stringify({ workspaceId, profileDraftId }));
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify(radarItems), { status: 200, headers: { "content-type": "application/json" } }));
+    const user = userEvent.setup();
+    renderWorkbench(<RadarPage />);
+
+    const pulse = await screen.findByRole("complementary", { name: "实时脉冲" });
+    const toggle = within(pulse).getByRole("button", { name: "收起实时脉冲" });
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(toggle).toHaveAttribute("aria-controls", "radar-pulse-items");
+    expect(within(pulse).getAllByRole("listitem")).toHaveLength(2);
+
+    await user.click(toggle);
+
+    expect(within(pulse).getByRole("button", { name: "展开实时脉冲" })).toHaveAttribute("aria-expanded", "false");
+    expect(within(pulse).queryAllByRole("listitem")).toHaveLength(0);
   });
 
   it("does not request details, evidence, or conflicts before an item is selected", async () => {
@@ -183,12 +233,12 @@ describe("Today Radar", () => {
 
     await findRadarCards();
     const pulse = screen.getByRole("complementary", { name: "实时脉冲" });
-    const pulseTitles = within(pulse).getAllByRole("button").map((button) => button.textContent);
+    const pulseTitles = within(pulse).getAllByRole("listitem").map((item) => item.textContent);
     fireEvent.change(screen.getByLabelText("推荐强度"), { target: { value: "100" } });
 
     expect(await screen.findByRole("heading", { name: "当前筛选无结果" })).toBeVisible();
     expect(screen.getByRole("complementary", { name: "实时脉冲" })).toBe(pulse);
-    expect(within(pulse).getAllByRole("button").map((button) => button.textContent)).toEqual(pulseTitles);
+    expect(within(pulse).getAllByRole("listitem").map((item) => item.textContent)).toEqual(pulseTitles);
   });
 
   it("renders an accessible drawer with safe source links and private score suppression", async () => {
@@ -212,9 +262,46 @@ describe("Today Radar", () => {
     expect(dialog).toHaveTextContent("rss、trendradar");
     expect(dialog).not.toHaveTextContent("[object Object]");
     expect(dialog).not.toHaveTextContent("must-not-render");
+    expect(dialog).toHaveTextContent("风险预警");
+    expect(dialog).toHaveTextContent("推荐分 91");
+    expect(dialog.querySelector('time[datetime="2026-07-20T04:00:00Z"]')).toBeVisible();
     expect(screen.getByRole("link", { name: "打开主来源" })).toHaveAttribute("href", "https://example.com/story");
     expect(screen.getByRole("link", { name: "打开主来源" })).toHaveAttribute("rel", "noreferrer noopener");
+    expect(screen.getByRole("link", { name: "打开主来源" })).toHaveTextContent("example.com");
     expect(screen.queryByText("javascript:alert(1)")).not.toBeInTheDocument();
+  });
+
+  it("portals the dialog outside inert background content and contains programmatic focus", async () => {
+    localStorage.setItem(WORKBENCH_SETTINGS_KEY, JSON.stringify({ workspaceId, profileDraftId }));
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = (input as Request).url;
+      if (url.includes("/intelligence/radar")) return new Response(JSON.stringify(radarItems), { status: 200, headers: { "content-type": "application/json" } });
+      if (url.includes("/evidence") || url.includes("/conflicts")) return new Response(JSON.stringify([]), { status: 200, headers: { "content-type": "application/json" } });
+      return new Response(JSON.stringify({ ...radarItems[0], fields: {} }), { status: 200, headers: { "content-type": "application/json" } });
+    });
+    const user = userEvent.setup();
+    renderWorkbench(<AppRoutes />);
+    const appHeader = document.querySelector<HTMLElement>(".app-header")!;
+    const workspace = document.querySelector<HTMLElement>(".workspace")!;
+    appHeader.setAttribute("inert", "");
+    const row = within(await findRadarCards()).getByRole("button", { name: /供应链出现新的结构性信号/ });
+
+    await user.click(row);
+
+    const dialog = await screen.findByRole("dialog");
+    const closeButton = screen.getByRole("button", { name: "关闭详情" });
+    expect(dialog.closest(".workspace")).toBeNull();
+    expect(appHeader).toHaveAttribute("inert");
+    expect(workspace).toHaveAttribute("inert");
+    screen.getByRole("link", { name: "时间线" }).focus();
+    await waitFor(() => expect(closeButton).toHaveFocus());
+
+    await user.click(screen.getByTestId("entity-modal-backdrop"));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(appHeader).toHaveAttribute("inert");
+    expect(workspace).not.toHaveAttribute("inert");
+    expect(row).toHaveFocus();
   });
 
   it("reports API failures without presenting success", async () => {
@@ -302,6 +389,54 @@ describe("Today Radar", () => {
     await waitFor(() => expect(bodies).toHaveLength(2));
     expect(bodies[1].idempotency_key).toBe(bodies[0].idempotency_key);
     expect(bodies[0]).toMatchObject({ workspace_id: workspaceId, profile_draft_id: profileDraftId });
+  });
+
+  it("updates entity detail fields immediately after feedback and preserves them in full analysis", async () => {
+    localStorage.setItem(WORKBENCH_SETTINGS_KEY, JSON.stringify({ workspaceId, profileDraftId }));
+    let feedbackApplied = false;
+    const updatedScoreComponents = {
+      feedback_adjustment: { score: "6.00", action: "relevant" },
+      total: { score: "97.00" },
+    };
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const request = input as Request;
+      const url = request.url;
+      if (request.method === "POST") {
+        feedbackApplied = true;
+        return new Response(JSON.stringify({
+          operation_id: "00000000-0000-4000-8000-000000000099",
+          created: true,
+          feedback_state: ["relevant"],
+          score: "97.00",
+          score_components: updatedScoreComponents,
+          output_location: "feedback://updated-detail",
+        }), { status: 200, headers: { "content-type": "application/json" } });
+      }
+      if (url.includes("/intelligence/radar")) {
+        const items = feedbackApplied ? [{ ...radarItems[0], score: "97.00", score_components: updatedScoreComponents, feedback_state: ["relevant"] }, radarItems[1]] : radarItems;
+        return new Response(JSON.stringify(items), { status: 200, headers: { "content-type": "application/json" } });
+      }
+      if (url.includes("/evidence") || url.includes("/conflicts")) return new Response(JSON.stringify([]), { status: 200, headers: { "content-type": "application/json" } });
+      const detail = feedbackApplied
+        ? { ...radarItems[0], score: "97.00", score_components: updatedScoreComponents, feedback_state: ["relevant"], fields: {} }
+        : { ...radarItems[0], fields: {} };
+      return new Response(JSON.stringify(detail), { status: 200, headers: { "content-type": "application/json" } });
+    });
+    const user = userEvent.setup();
+    renderWorkbench(<AppRoutes />);
+    await user.click(within(await findRadarCards()).getByRole("button", { name: /供应链出现新的结构性信号/ }));
+    expect(await screen.findByText("推荐分 91")).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: "标记相关" }));
+
+    expect(await screen.findByText("推荐分 97")).toBeVisible();
+    expect(screen.getByText("feedback_adjustment")).toBeVisible();
+    expect(screen.getByText("action: relevant")).toBeVisible();
+    await user.click(screen.getByRole("link", { name: "完整分析" }));
+    expect(await screen.findByRole("heading", { name: radarItems[0].title })).toBeVisible();
+    expect(screen.getByText("推荐分 97")).toBeVisible();
+    expect(screen.getByText("feedback_adjustment")).toBeVisible();
+    expect(screen.queryByText("推荐分 91")).not.toBeInTheDocument();
   });
 
   it("shows feedback failure and restores focus after closing the dialog", async () => {
