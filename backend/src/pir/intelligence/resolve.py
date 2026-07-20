@@ -37,6 +37,26 @@ class ResolutionResult:
     entity_ids: tuple[uuid.UUID, ...] = field(default_factory=tuple)
 
 
+@dataclass(frozen=True, slots=True)
+class ResolutionInput:
+    result: ProviderResult
+    raw_payload_id: uuid.UUID
+
+
+@dataclass(frozen=True, slots=True)
+class ResolutionFailure:
+    provider: str
+    raw_payload_id: uuid.UUID
+    error: str
+
+
+@dataclass(frozen=True, slots=True)
+class BatchResolutionResult:
+    status: Literal["success", "partial", "failure"]
+    results: tuple[ResolutionResult, ...]
+    failures: tuple[ResolutionFailure, ...]
+
+
 def _as_utc(value: datetime) -> datetime:
     if value.tzinfo is None:
         return value.replace(tzinfo=UTC)
@@ -331,4 +351,43 @@ def resolve_provider_result(
         duplicate_evidence_count=duplicate_evidence_count,
         conflict_count=conflict_count,
         entity_ids=tuple(entity_ids),
+    )
+
+
+def resolve_provider_results(
+    session: Session,
+    workspace_id: uuid.UUID,
+    inputs: tuple[ResolutionInput, ...],
+) -> BatchResolutionResult:
+    results: list[ResolutionResult] = []
+    failures: list[ResolutionFailure] = []
+    for item in inputs:
+        try:
+            results.append(
+                resolve_provider_result(
+                    session,
+                    workspace_id,
+                    item.result,
+                    item.raw_payload_id,
+                )
+            )
+        except ValueError as exc:
+            session.rollback()
+            failures.append(
+                ResolutionFailure(
+                    provider=item.result.envelope.provider,
+                    raw_payload_id=item.raw_payload_id,
+                    error=str(exc),
+                )
+            )
+    if not failures:
+        status: Literal["success", "partial", "failure"] = "success"
+    elif results:
+        status = "partial"
+    else:
+        status = "failure"
+    return BatchResolutionResult(
+        status=status,
+        results=tuple(results),
+        failures=tuple(failures),
     )

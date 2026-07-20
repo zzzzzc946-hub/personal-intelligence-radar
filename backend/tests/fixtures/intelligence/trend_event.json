@@ -1,0 +1,27 @@
+{
+  "envelope": {
+    "provider": "trendradar",
+    "platform": "cross-platform",
+    "capability": "trend-monitoring",
+    "schema_version": "phase0-v1",
+    "request_id": "fixture-trend-06",
+    "collected_at": "2026-07-20T10:05:00Z",
+    "parameters_summary": {"fixture": true},
+    "raw_payload_reference": "fixtures/intelligence/trend-event.json",
+    "estimated_cost": null,
+    "actual_cost": null
+  },
+  "candidates": [
+    {
+      "kind": "event",
+      "external_id": "trend-event-06",
+      "title": "AI intelligence workflows gain attention",
+      "summary": "Macro evidence for creators building research workflows.",
+      "category": "technology",
+      "observed_at": "2026-07-20T10:00:00Z",
+      "source_url": "HTTPS://Example.COM/events/intelligence?id=06#rank",
+      "provider_fields": {"source_rank": 2}
+    }
+  ],
+  "warnings": []
+}
