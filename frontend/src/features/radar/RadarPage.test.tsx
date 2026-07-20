@@ -97,6 +97,24 @@ describe("Today Radar", () => {
     expect(within(cards).queryByText(radarItems[1].title)).not.toBeInTheDocument();
   });
 
+  it("persists radar preferences through filter and view interactions", async () => {
+    localStorage.setItem(WORKBENCH_SETTINGS_KEY, JSON.stringify({ workspaceId, profileDraftId }));
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify(radarItems), { status: 200, headers: { "content-type": "application/json" } }));
+    const user = userEvent.setup();
+    renderWorkbench(<RadarPage />);
+
+    await findRadarCards();
+    fireEvent.change(screen.getByLabelText("推荐强度"), { target: { value: "90" } });
+    await user.selectOptions(screen.getByLabelText("排序"), "latest");
+    await user.selectOptions(screen.getByLabelText("密度"), "compact");
+
+    expect(JSON.parse(localStorage.getItem(WORKBENCH_SETTINGS_KEY) ?? "{}")).toMatchObject({
+      radarMinScore: 90,
+      radarSort: "latest",
+      radarDensity: "compact",
+    });
+  });
+
   it("renders the latest eight pulse items independently from recommendation cards", async () => {
     localStorage.setItem(WORKBENCH_SETTINGS_KEY, JSON.stringify({ workspaceId, profileDraftId }));
     const pulseItems = Array.from({ length: 10 }, (_, index) => ({
@@ -125,6 +143,52 @@ describe("Today Radar", () => {
       expect.stringContaining("脉冲情报 4"),
       expect.stringContaining("脉冲情报 3"),
     ]);
+  });
+
+  it("does not request details, evidence, or conflicts before an item is selected", async () => {
+    localStorage.setItem(WORKBENCH_SETTINGS_KEY, JSON.stringify({ workspaceId, profileDraftId }));
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify(radarItems), { status: 200, headers: { "content-type": "application/json" } }));
+    renderWorkbench(<RadarPage />);
+
+    await findRadarCards();
+    const requestedUrls = fetchSpy.mock.calls.map(([input]) => (input as Request).url);
+    expect(requestedUrls).toHaveLength(1);
+    expect(requestedUrls.some((url) => /\/intelligence\/(?:content|event)\/|\/evidence|\/conflicts/.test(url))).toBe(false);
+  });
+
+  it("opens the shared detail dialog from a pulse item and restores pulse focus after close", async () => {
+    localStorage.setItem(WORKBENCH_SETTINGS_KEY, JSON.stringify({ workspaceId, profileDraftId }));
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = (input as Request).url;
+      if (url.includes("/intelligence/radar")) return new Response(JSON.stringify(radarItems), { status: 200, headers: { "content-type": "application/json" } });
+      if (url.includes("/evidence") || url.includes("/conflicts")) return new Response(JSON.stringify([]), { status: 200, headers: { "content-type": "application/json" } });
+      return new Response(JSON.stringify({ ...radarItems[1], fields: {} }), { status: 200, headers: { "content-type": "application/json" } });
+    });
+    const user = userEvent.setup();
+    renderWorkbench(<RadarPage />);
+
+    const pulse = await screen.findByRole("complementary", { name: "实时脉冲" });
+    const pulseTrigger = within(pulse).getByRole("button", { name: /行业例行更新/ });
+    await user.click(pulseTrigger);
+    expect(await screen.findByRole("dialog")).toHaveTextContent(radarItems[1].title);
+    await user.click(screen.getByRole("button", { name: "关闭详情" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() => expect(pulseTrigger).toHaveFocus());
+  });
+
+  it("keeps the latest-eight pulse unchanged when filters empty the card area", async () => {
+    localStorage.setItem(WORKBENCH_SETTINGS_KEY, JSON.stringify({ workspaceId, profileDraftId }));
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify(radarItems), { status: 200, headers: { "content-type": "application/json" } }));
+    renderWorkbench(<RadarPage />);
+
+    await findRadarCards();
+    const pulse = screen.getByRole("complementary", { name: "实时脉冲" });
+    const pulseTitles = within(pulse).getAllByRole("button").map((button) => button.textContent);
+    fireEvent.change(screen.getByLabelText("推荐强度"), { target: { value: "100" } });
+
+    expect(await screen.findByRole("heading", { name: "当前筛选无结果" })).toBeVisible();
+    expect(screen.getByRole("complementary", { name: "实时脉冲" })).toBe(pulse);
+    expect(within(pulse).getAllByRole("button").map((button) => button.textContent)).toEqual(pulseTitles);
   });
 
   it("renders nested score components without exposing raw or private details", async () => {

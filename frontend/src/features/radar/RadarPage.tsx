@@ -67,10 +67,9 @@ export function RadarPage() {
       {radar.isError ? <p role="alert" className="error-banner">无法加载今日雷达。请检查本地服务与设置。</p> : null}
       {radar.isLoading ? <RadarSkeleton /> : null}
       {!radar.isLoading && !radar.isError && (radar.data?.length ?? 0) === 0 ? <EmptyState title="暂无今日情报"><p>等待下一次本地运行带来新的情报。</p></EmptyState> : null}
-      {!radar.isLoading && !radar.isError && (radar.data?.length ?? 0) > 0 && sorted.length === 0 ? <EmptyState title="当前筛选无结果"><p>调整筛选条件或等待下一次本地运行。</p></EmptyState> : null}
-      {!radar.isLoading && !radar.isError && sorted.length > 0 ? <div className="radar-command-center" data-density={settings.radarDensity}>
+      {!radar.isLoading && !radar.isError && (radar.data?.length ?? 0) > 0 ? <div className="radar-command-center" data-density={settings.radarDensity}>
         <main>
-          <section className="radar-primary" aria-label="今日重点情报">
+          {sorted.length > 0 ? <section className="radar-primary" aria-label="今日重点情报">
             <div className="radar-featured-section">
             <h2 id="radar-featured-title">今日重点情报</h2>
             <RadarCard item={sorted[0]} featured onOpen={(trigger) => openItem(sorted[0], trigger)} />
@@ -79,6 +78,7 @@ export function RadarPage() {
             {sorted.slice(1).map((item) => <RadarCard key={`${item.entity_kind}:${item.entity_id}`} item={item} featured={false} onOpen={(trigger) => openItem(item, trigger)} />)}
           </div> : null}
           </section>
+          : <EmptyState title="当前筛选无结果"><p>调整筛选条件或等待下一次本地运行。</p></EmptyState>}
         </main>
         <RadarPulse items={pulse} onOpen={openItem} />
         </div>
