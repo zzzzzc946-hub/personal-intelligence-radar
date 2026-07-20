@@ -119,6 +119,12 @@ test("opens filtered command-center intelligence in the complete analysis route"
   await advancedToggle.click();
   await expect(advancedToggle).toHaveAttribute("aria-expanded", "true");
   await expect(page.getByLabel("排序")).toBeVisible();
+  for (const label of ["相关度", "热度", "新鲜度", "来源可信度", "来源平台"]) {
+    await expect(page.getByLabel(label)).toBeDisabled();
+  }
+  const pulse = page.getByRole("complementary", { name: "实时脉冲" });
+  await expect(pulse.getByRole("listitem").first()).toContainText("个来源");
+  await expect(pulse.getByRole("link", { name: "查看完整时间线", exact: true })).toHaveAttribute("href", "/timeline");
   const pulseToggle = page.getByRole("button", { name: "收起实时脉冲" });
   await pulseToggle.click();
   await expect(page.getByRole("complementary", { name: "实时脉冲" }).getByRole("listitem")).toHaveCount(0);
@@ -178,7 +184,7 @@ test("uses deterministic radar fixtures for sorting, feedback, source fallback, 
   await expect(drawer).toContainText("2 个来源值");
   await page.getByRole("button", { name: "关闭详情" }).click();
 
-  await page.getByRole("link", { name: "时间线" }).click();
+  await page.getByRole("link", { name: "查看完整时间线", exact: true }).click();
   await expect(page.getByRole("article").filter({ hasText: "社区正在讨论新的创作工作流" })).toContainText("已保存");
 });
 
@@ -240,7 +246,7 @@ test("runs the complete local workbench without external Provider requests", asy
   await expect(page.locator(".workspace")).toHaveAttribute("inert", "");
   expect(await page.getByRole("dialog").evaluate((element) => element.closest(".workspace") === null)).toBe(true);
   expect(await page.evaluate(() => document.elementFromPoint(2, 2)?.classList.contains("entity-modal-backdrop"))).toBe(true);
-  await page.getByRole("link", { name: "时间线" }).evaluate((element) => (element as HTMLElement).focus());
+  await page.locator(".app-header").getByRole("link", { name: "时间线", exact: true }).evaluate((element) => (element as HTMLElement).focus());
   await expect(page.getByRole("button", { name: "关闭详情" })).toBeFocused();
   await expect(page.getByRole("dialog")).toContainText("local-fixture");
   await expect(page.getByRole("dialog")).toContainText("AI、供应链");

@@ -21,16 +21,32 @@ export function RadarPage() {
   const [purpose, setPurpose] = useState<PurposeFilter>("all");
   const [selected, setSelected] = useState<RadarItem | null>(null);
   const returnFocus = useRef<HTMLButtonElement | null>(null);
+  const returnFocusKey = useRef<string | null>(null);
   useEffect(() => {
-    if (!selected) returnFocus.current?.focus();
+    if (selected) return;
+    const current = returnFocus.current;
+    const key = returnFocusKey.current;
+    const candidates = [...document.querySelectorAll<HTMLButtonElement>("[data-radar-focus-key]")];
+    const entityKey = key?.split(":").slice(1).join(":");
+    const target = current?.isConnected
+      ? current
+      : candidates.find((candidate) => candidate.dataset.radarFocusKey === key)
+        ?? candidates.find((candidate) => candidate.dataset.radarFocusKey?.endsWith(`:${entityKey}`));
+    target?.focus();
+    returnFocus.current = null;
+    returnFocusKey.current = null;
   }, [selected]);
   const sorted = useMemo(
     () => sortRadarItems(filterRadarItems(radar.data ?? [], { purpose, minScore: settings.radarMinScore }), settings.radarSort),
     [radar.data, purpose, settings.radarMinScore, settings.radarSort],
   );
   const pulse = useMemo(() => latestPulse(radar.data ?? [], 8), [radar.data]);
+  const selectedItem = useMemo(() => selected
+    ? radar.data?.find((item) => item.entity_kind === selected.entity_kind && item.entity_id === selected.entity_id) ?? selected
+    : null, [radar.data, selected]);
   const openItem = (item: RadarViewModel, trigger: HTMLButtonElement) => {
     returnFocus.current = trigger;
+    returnFocusKey.current = trigger.dataset.radarFocusKey ?? null;
     setSelected(item);
   };
 
@@ -60,7 +76,7 @@ export function RadarPage() {
         <RadarPulse items={pulse} onOpen={openItem} />
         </div>
       : null}
-      {selected ? <EntityDrawer item={selected} onClose={() => setSelected(null)} /> : null}
+      {selectedItem ? <EntityDrawer item={selectedItem} onClose={() => setSelected(null)} /> : null}
     </>
   );
 }

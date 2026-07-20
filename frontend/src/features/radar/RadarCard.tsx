@@ -38,7 +38,12 @@ export function RadarCard({ item, featured, onOpen }: {
 }) {
   return (
     <article className={`radar-card purpose-${item.purpose}${featured ? " radar-card-featured" : ""}`}>
-      <button type="button" className="radar-card-open" onClick={(event) => onOpen(event.currentTarget)}>
+      <button
+        type="button"
+        className="radar-card-open"
+        data-radar-focus-key={`card:${item.entity_kind}:${item.entity_id}`}
+        onClick={(event) => onOpen(event.currentTarget)}
+      >
         <span className="radar-card-visual" aria-hidden="true"><PurposeIcon purpose={item.purpose} /></span>
         <span className="radar-card-copy">
           <span className="radar-card-meta"><PurposeLabel purpose={item.purpose} /><time dateTime={item.last_seen_at}>{formatRadarTime(item.last_seen_at)}</time></span>

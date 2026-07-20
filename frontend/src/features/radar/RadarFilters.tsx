@@ -13,6 +13,8 @@ const purposeFilters: ReadonlyArray<{ value: PurposeFilter; label: string }> = [
   { value: "risk", label: "风险预警" },
 ];
 
+const unavailableDimensions = ["相关度", "热度", "新鲜度", "来源可信度", "来源平台"] as const;
+
 export function RadarFilters({ purpose, onPurposeChange }: {
   purpose: PurposeFilter;
   onPurposeChange: (purpose: PurposeFilter) => void;
@@ -42,6 +44,10 @@ export function RadarFilters({ purpose, onPurposeChange }: {
       <div id="radar-advanced-filters" className="radar-advanced-filters" hidden={!advancedOpen}>
         <label>排序<select value={settings.radarSort} onChange={(event) => update({ radarSort: event.target.value as typeof settings.radarSort })}><option value="recommended">推荐优先</option><option value="latest">最新优先</option></select></label>
         <label>密度<select value={settings.radarDensity} onChange={(event) => update({ radarDensity: event.target.value as typeof settings.radarDensity })}><option value="comfortable">舒适</option><option value="compact">紧凑</option></select></label>
+        <div className="radar-unavailable-filters" aria-label="暂不可用筛选">
+          <p>等待稳定 API 合同</p>
+          {unavailableDimensions.map((dimension) => <label key={dimension}>{dimension}<select disabled defaultValue="unavailable"><option value="unavailable">暂不可用</option></select></label>)}
+        </div>
       </div>
     </section>
   );

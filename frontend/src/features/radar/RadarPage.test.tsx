@@ -136,6 +136,9 @@ describe("Today Radar", () => {
     expect(screen.getByRole("button", { name: "清除筛选" })).toBeVisible();
     await user.click(advancedToggle);
     expect(advancedToggle).toHaveAttribute("aria-expanded", "true");
+    for (const label of ["相关度", "热度", "新鲜度", "来源可信度", "来源平台"]) {
+      expect(screen.getByLabelText(label)).toBeDisabled();
+    }
     fireEvent.change(screen.getByLabelText("推荐强度"), { target: { value: "90" } });
     await user.selectOptions(screen.getByLabelText("排序"), "latest");
     await user.selectOptions(screen.getByLabelText("密度"), "compact");
@@ -175,6 +178,8 @@ describe("Today Radar", () => {
       expect.stringContaining("脉冲情报 4"),
       expect.stringContaining("脉冲情报 3"),
     ]);
+    expect(within(pulse).getAllByRole("listitem")[0]).toHaveTextContent("3 个来源");
+    expect(within(pulse).getByRole("link", { name: "查看完整时间线" })).toHaveAttribute("href", "/timeline");
   });
 
   it("exposes an accessible pulse collapse control without changing the latest-eight items", async () => {
@@ -437,6 +442,87 @@ describe("Today Radar", () => {
     expect(screen.getByText("推荐分 97")).toBeVisible();
     expect(screen.getByText("feedback_adjustment")).toBeVisible();
     expect(screen.queryByText("推荐分 91")).not.toBeInTheDocument();
+  });
+
+  it("updates the selected radar fallback after feedback when detail data is unavailable", async () => {
+    localStorage.setItem(WORKBENCH_SETTINGS_KEY, JSON.stringify({ workspaceId, profileDraftId }));
+    let feedbackApplied = false;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const request = input as Request;
+      const url = request.url;
+      if (request.method === "POST") {
+        feedbackApplied = true;
+        return new Response(JSON.stringify({
+          operation_id: "00000000-0000-4000-8000-000000000099",
+          created: true,
+          feedback_state: ["relevant"],
+          score: "97.00",
+          score_components: { feedback_adjustment: { score: "6.00" } },
+          output_location: "feedback://fallback-updated",
+        }), { status: 200, headers: { "content-type": "application/json" } });
+      }
+      if (url.includes("/intelligence/radar")) {
+        const items = feedbackApplied
+          ? [{ ...radarItems[0], score: "97.00", feedback_state: ["relevant"] }, radarItems[1]]
+          : radarItems;
+        return new Response(JSON.stringify(items), { status: 200, headers: { "content-type": "application/json" } });
+      }
+      if (url.includes("/evidence") || url.includes("/conflicts")) {
+        return new Response(JSON.stringify([]), { status: 200, headers: { "content-type": "application/json" } });
+      }
+      return new Response(JSON.stringify({ detail: "temporarily unavailable" }), { status: 503, headers: { "content-type": "application/json" } });
+    });
+
+    renderWorkbench(<RadarPage />);
+    await userEvent.click(within(await findRadarCards()).getByRole("button", { name: /供应链出现新的结构性信号/ }));
+    expect(await screen.findByText("推荐分 91")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "标记相关" }));
+
+    expect(await screen.findByText("推荐分 97")).toBeVisible();
+    expect(screen.queryByText("推荐分 91")).not.toBeInTheDocument();
+  });
+
+  it("restores focus to the same entity after feedback moves it across card regions", async () => {
+    localStorage.setItem(WORKBENCH_SETTINGS_KEY, JSON.stringify({ workspaceId, profileDraftId }));
+    let feedbackApplied = false;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const request = input as Request;
+      const url = request.url;
+      if (request.method === "POST") {
+        feedbackApplied = true;
+        return new Response(JSON.stringify({
+          operation_id: "00000000-0000-4000-8000-000000000099",
+          created: true,
+          feedback_state: ["relevant"],
+          score: "99.00",
+          score_components: {},
+          output_location: "feedback://reordered",
+        }), { status: 200, headers: { "content-type": "application/json" } });
+      }
+      if (url.includes("/intelligence/radar")) {
+        const items = feedbackApplied
+          ? [radarItems[0], { ...radarItems[1], score: "99.00", feedback_state: ["relevant"] }]
+          : radarItems;
+        return new Response(JSON.stringify(items), { status: 200, headers: { "content-type": "application/json" } });
+      }
+      if (url.includes("/evidence") || url.includes("/conflicts")) {
+        return new Response(JSON.stringify([]), { status: 200, headers: { "content-type": "application/json" } });
+      }
+      const detail = feedbackApplied ? { ...radarItems[1], score: "99.00", fields: {} } : { ...radarItems[1], fields: {} };
+      return new Response(JSON.stringify(detail), { status: 200, headers: { "content-type": "application/json" } });
+    });
+
+    renderWorkbench(<RadarPage />);
+    const originalTrigger = within(await findRadarCards()).getByRole("button", { name: /行业例行更新/ });
+    await userEvent.click(originalTrigger);
+    await screen.findByRole("dialog");
+    await userEvent.click(screen.getByRole("button", { name: "标记相关" }));
+    expect(await screen.findByText("推荐分 99")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "关闭详情" }));
+
+    const currentTrigger = within(await findRadarCards()).getByRole("button", { name: /行业例行更新/ });
+    expect(currentTrigger).not.toBe(originalTrigger);
+    await waitFor(() => expect(currentTrigger).toHaveFocus());
   });
 
   it("shows feedback failure and restores focus after closing the dialog", async () => {
