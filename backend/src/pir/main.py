@@ -6,6 +6,7 @@ from fastapi import FastAPI
 
 from pir.api.routes.governance import router as governance_router
 from pir.api.routes.health import router as health_router
+from pir.api.routes.intelligence import router as intelligence_router
 from pir.api.routes.knowledge import router as knowledge_router
 from pir.api.routes.operations import router as operations_router
 from pir.api.routes.platforms import router as platforms_router
@@ -38,6 +39,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.settings = resolved_settings
     app.include_router(health_router, prefix="/api/v1")
+    app.include_router(intelligence_router, prefix="/api/v1")
     app.include_router(governance_router, prefix="/api/v1")
     app.include_router(knowledge_router, prefix="/api/v1")
     app.include_router(operations_router, prefix="/api/v1")

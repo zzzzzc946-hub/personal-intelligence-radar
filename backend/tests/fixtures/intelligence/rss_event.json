@@ -1,0 +1,27 @@
+{
+  "envelope": {
+    "provider": "rss",
+    "platform": "web",
+    "capability": "rss-poll",
+    "schema_version": "phase0-v1",
+    "request_id": "fixture-rss-06",
+    "collected_at": "2026-07-20T10:10:00Z",
+    "parameters_summary": {"fixture": true},
+    "raw_payload_reference": "fixtures/intelligence/rss-event.json",
+    "estimated_cost": null,
+    "actual_cost": null
+  },
+  "candidates": [
+    {
+      "kind": "event",
+      "external_id": "rss-event-06",
+      "title": "AI intelligence workflows gain attention",
+      "summary": "Publisher evidence for creator research systems.",
+      "category": "technology",
+      "observed_at": "2026-07-20T10:08:00Z",
+      "source_url": "https://example.com/events/intelligence?id=06",
+      "provider_fields": {"feed_internal_id": "must-not-leak"}
+    }
+  ],
+  "warnings": []
+}
