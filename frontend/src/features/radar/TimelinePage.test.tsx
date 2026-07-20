@@ -40,6 +40,7 @@ describe("Full Timeline", () => {
     renderWorkbench(<TimelinePage />);
 
     expect(await screen.findByRole("heading", { name: "完整时间线" })).toBeVisible();
+    expect(screen.getByText("当前雷达返回范围 · 最多 100 条")).toBeVisible();
     const afternoon = screen.getByRole("heading", { name: "下午" }).closest("section");
     expect(afternoon).not.toBeNull();
     expect(within(afternoon!).getAllByRole("article")[0]).toHaveTextContent("18:42");

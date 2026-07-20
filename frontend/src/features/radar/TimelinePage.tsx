@@ -53,7 +53,7 @@ export function TimelinePage() {
   const groups = groupRadarByTime(radar.data ?? []).filter((group) => group.items.length > 0);
   return (
     <>
-      <PageHeader title="完整时间线" />
+      <PageHeader title="完整时间线" actions={<p className="timeline-scope">当前雷达返回范围 · 最多 100 条</p>} />
       {radar.isLoading ? <p className="timeline-loading">正在读取本地情报...</p> : null}
       {radar.isError ? <p role="alert" className="error-banner">无法加载完整时间线。请检查本地服务与设置。</p> : null}
       {!radar.isLoading && !radar.isError && groups.length === 0 ? <EmptyState title="暂无时间线记录"><p>等待下一次本地运行带来新的情报。</p></EmptyState> : null}

@@ -11,6 +11,14 @@
   color: var(--muted);
 }
 
+.timeline-scope {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: right;
+}
+
 .timeline-list {
   display: grid;
   gap: 18px;

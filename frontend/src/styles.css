@@ -48,6 +48,7 @@ a:focus-visible {
   --control-border: #b8c2c9;
   --hover: #eaf0f2;
   --accent: #176d68;
+  --on-accent: #ffffff;
   --accent-soft: #e4f1ee;
   --accent-text: #154f4c;
   --focus-ring: #1b6f70;
@@ -83,6 +84,7 @@ a:focus-visible {
   --control-border: #64747c;
   --hover: #2b3d45;
   --accent: #7bd2c3;
+  --on-accent: #172027;
   --accent-soft: #173e3a;
   --accent-text: #b6f0e6;
   --focus-ring: #f0c36b;
@@ -117,6 +119,7 @@ a:focus-visible {
     --control-border: #64747c;
     --hover: #2b3d45;
     --accent: #7bd2c3;
+    --on-accent: #172027;
     --accent-soft: #173e3a;
     --accent-text: #b6f0e6;
     --focus-ring: #f0c36b;
@@ -334,7 +337,7 @@ button:disabled {
 .button-primary {
   border-color: var(--accent);
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .button-danger {
