@@ -13,6 +13,7 @@ from pir.knowledge.models import (
     ProfileDraftModel,
 )
 from pir.operations.models import JobAttemptModel, JobCheckpointModel
+from pir.platforms.models import PlatformObservationModel, PlatformSourceModel
 from pir.trends.models import (
     PublicEventModel,
     SidecarHealthModel,
@@ -30,6 +31,8 @@ __all__ = [
     "KnowledgeChunkModel",
     "KnowledgeDocumentModel",
     "KnowledgeSourceModel",
+    "PlatformObservationModel",
+    "PlatformSourceModel",
     "ProfileDraftModel",
     "ProviderCapabilityModel",
     "ProviderRegistrationModel",
