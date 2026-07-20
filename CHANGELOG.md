@@ -26,6 +26,10 @@ All notable changes to this project will be documented in this file.
   and mock/dry-run platform workflows.
 - Added desktop and mobile Playwright coverage at `1440x900`, `1024x768`, and
   `390x844`.
+- Accepted a retained local no-paid-call loop through the real Web workbench
+  and loopback API: read-only Markdown sync, confirmed profile, zero-cost
+  fixture resolution/scoring, Radar feedback, observable ToolCalls, and mock
+  platform Job/observation.
 
 ### Security
 

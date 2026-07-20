@@ -4,7 +4,7 @@ Last updated: 2026-07-20
 
 ## Status
 
-`Phase 0 engineering baseline merged; user-run local acceptance is next`
+`Phase 0 local no-paid-call loop accepted; public release preparation is next`
 
 A runnable local backend and Web workbench baseline now exists. No external
 paid calls, purchases, cloud resources, or API credits have been created by
@@ -37,6 +37,11 @@ this project.
   capability, and deterministic local retrieval without embeddings.
 - Accepted ADR 0011: Wave 3 migrations continue the single chain as `04`
   then `06`, while canonical intelligence remains outside Provider adapters.
+- Completed a retained local acceptance run against `data/pir.db`: upgraded
+  `0005 -> 0007`, indexed the public project `README.md` read-only, confirmed
+  a ProjectProfile, resolved three zero-cost fixture Provider results into two
+  scored Radar entities, applied idempotent feedback, and exposed a mock
+  partially-succeeded platform Job and observation through the Web workbench.
 
 ## Active Workstream Evidence
 
@@ -307,9 +312,9 @@ The project will use an isolated Python 3.12 environment managed by `uv`; it wil
 - TikHub's pinned OpenAPI contains one operation whose `tags` array repeats the same tag. Inventory generation must deduplicate tags per operation.
 - TrendRadar's MCP is a useful interface, but its long-term compatibility must be contract-tested before adoption.
 - No live Provider validation has been performed.
-- Automated Phase 0 acceptance has passed against temporary SQLite databases
-  and generated non-sensitive Markdown. A user-run browser-to-backend session
-  against one retained local Workspace has not yet been accepted.
+- The accepted local loop uses the public project README and deterministic
+  fixtures/mock ingestion. It is not representative of the user's eventual
+  domain knowledge source and is not evidence of live Provider behavior.
 - The Web workbench currently requires manually entered Workspace and source
   UUIDs because discovery/creation APIs are not yet exposed.
 - The operations API exposes `attempt_count` and `error_code`, but no separate
@@ -330,6 +335,10 @@ Python/Node lockfile checks are clean. Alembic remains at the unique revision
 automated acceptance run added `12 passed` for Markdown sync/profile,
 cross-Provider resolution, Radar/feedback, restart recovery, mock ingestion,
 and Provider degradation, plus `3 passed` for budget rejection, zero-cost
-selection, and TrendRadar outage behavior. Workstreams `01` through `08` are
-merged; the remaining Phase 0 gates are user-run local acceptance and optional
-live-Provider validation, not feature-branch implementation.
+selection, and TrendRadar outage behavior. A retained local browser run then
+verified Settings/health, Today Radar, knowledge status, operations,
+Provider/cost audit, and platform observations against the real loopback API;
+feedback changed the event score from `20.00` to `30.00`, three ToolCalls had
+actual cost `0`, and the mock Job was `partially_succeeded`. Workstreams `01`
+through `08` are merged. Remaining gates are public-release preparation and
+optional live-Provider validation, not feature-branch implementation.

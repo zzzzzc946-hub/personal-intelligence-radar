@@ -4,18 +4,16 @@ Last updated: 2026-07-20
 
 ## Immediate Gate
 
-1. Run a user-driven local Phase 0 smoke path against one retained SQLite
-   database, one Workspace, and one non-sensitive Markdown source. The
-   equivalent temporary-database automated acceptance suite already passes.
-2. Confirm a ProjectProfile and verify the no-paid-call loop: knowledge sync,
-   fixture/mock candidate, resolution/scoring, Today Radar, feedback, and
-   job/cost visibility.
-3. Re-run restart recovery, zero-budget degradation, and Provider outage
-   degradation as an integrated acceptance suite.
+1. Decide which local Graphify artifacts belong in the public repository or
+   `.gitignore` without mixing generated local state into the release.
+2. Confirm the public Git author name/email and GitHub repository owner/name,
+   then create the remote and perform the first reviewed push.
+3. Replace the public README acceptance source with one small, meaningful,
+   non-sensitive user knowledge source for V0.1 configuration acceptance.
 4. Keep TikHub and QVeris live calls disabled until credentials, pricing, and
    an explicit spend cap are separately approved.
-5. Decide which local Graphify artifacts belong in the public repository or
-   `.gitignore`, then configure the GitHub remote and public Git author.
+5. Install/approve a container runtime before real TrendRadar Sidecar
+   validation, or explicitly accept the direct NewsNow/RSS path for V0.1.
 
 ## Phase 0 Execution Order
 
