@@ -4,11 +4,16 @@ Last updated: 2026-07-20
 
 ## Immediate Gate
 
-1. Synchronize workstream `04` from the main commit containing the approved Wave 3 plans.
-2. Execute `0006_content_platforms` and the mock-first TikHub plan; live calls remain separately gated.
-3. Keep workstream `06` waiting until `04` merges, then execute `0007_intelligence_resolution`.
-4. Keep workstream `08` at its OpenAPI stability gate until `04` and `06` are merged.
-5. Do not run live TikHub/QVeris calls or purchase credits without a new explicit confirmation and recorded spend cap.
+1. Synchronize workstream `08` from main merge
+   `0f645d7d3cb1cd36b40193ef69347680d70fa07e`.
+2. Freeze the current backend OpenAPI contract and generate the frontend
+   client; do not hand-write duplicate backend DTOs.
+3. Implement the first operational local Web workbench against the merged
+   `01` through `07` APIs, with browser verification at desktop and mobile
+   viewports.
+4. Keep all Provider live calls disabled during frontend implementation.
+5. Do not run live TikHub/QVeris calls or purchase credits without a new
+   explicit confirmation and recorded spend cap.
 
 ## Phase 0 Execution Order
 

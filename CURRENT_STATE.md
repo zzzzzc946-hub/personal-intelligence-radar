@@ -4,7 +4,7 @@ Last updated: 2026-07-20
 
 ## Status
 
-`Phase 0 Wave 2 merged; Wave 3 planning is next`
+`Phase 0 Wave 3 merged; Web workbench is next`
 
 A runnable local backend baseline now exists. No external paid calls, purchases,
 cloud resources, or API credits have been created by this project.
@@ -21,9 +21,9 @@ cloud resources, or API credits have been created by this project.
 - Received written approval for the project design baseline.
 - Added the Phase 0 program plan and the detailed Wave 1 Core Platform plan.
 - Created isolated Codex worktree tasks `01` through `08` from plan commit `99c7864`.
-- Merged workstreams `01`, `02`, `03`, `05`, and `07`; the Wave 2
-  migration chain is complete. Workstreams `04`, `06`, and `08` remain at
-  their dedicated plan and dependency gates.
+- Merged workstreams `01` through `07` in the approved dependency order. The
+  backend migration chain now ends at `0007_intelligence_resolution`;
+  workstream `08` remains at its OpenAPI stability gate.
 - Accepted ADR 0003: canonical contract datetimes require UTC offset zero; Provider adapters perform source-time conversion before contract construction.
 - Accepted ADR 0004: shared SQLite status columns persist lowercase string values and require real persistence round-trip contract tests.
 - Accepted ADR 0005: Alembic revision IDs, file names, stored version values, and downstream migration references must match exactly.
@@ -215,6 +215,37 @@ cloud resources, or API credits have been created by this project.
 - Workstream `07` final review found no Critical, Important, P1, or P2 issues.
   No live or paid external call was performed.
 
+### Workstream 04
+
+- Workstream `04` final HEAD:
+  `6b5509fe876a076db6aa7a8d81665ebfeb0e4cd7`; it was merged locally into
+  `main` with merge commit `ad5b2b59e84dde2a8de0543ef8d446cbf31d2823`.
+- The merged module adds `0006_content_platforms`, the pinned 21-operation
+  TikHub manifest and gated adapter, four-platform candidate mapping, bounded
+  pagination/checkpoints, raw observation ingestion, and loopback-only local
+  APIs. It does not create canonical intelligence entities.
+- Independent verification on 2026-07-20: targeted tests returned `63 passed`;
+  the full backend returned `211 passed`; Ruff check/format, mypy,
+  `uv lock --check`, migration round-trip, and Alembic drift check passed.
+- No live HTTP request, credential, charge, or credit purchase occurred.
+  Workstream `04` final review found no Critical, Important, P1, or P2 issues.
+
+### Workstream 06
+
+- Workstream `06` final HEAD:
+  `d8f24b304a2ffa0d6b58af044fd43590bdc8a9c1`; it was merged locally into
+  `main` with merge commit `0f645d7d3cb1cd36b40193ef69347680d70fa07e`.
+- The merged module adds `0007_intelligence_resolution`, deterministic
+  `phase0-v1` identity and scoring rules, canonical account/content/event
+  persistence, provenance and conflict retention, append-only feedback, and
+  workspace-scoped Today Radar/detail/evidence/conflict APIs.
+- Independent verification on 2026-07-20: targeted tests returned `30 passed`;
+  the full backend returned `240 passed`; Ruff check/format, mypy,
+  `uv lock --check`, fresh `0006 -> 0007 -> 0006 -> head`, and Alembic drift
+  check passed. The unique migration head is `0007_intelligence_resolution`.
+- No external call or actual cost occurred. Workstream `06` final review found
+  no Critical, Important, P1, or P2 issues.
+
 ## Local Environment
 
 Observed on 2026-07-17:
@@ -258,9 +289,8 @@ The project will use an isolated Python 3.12 environment managed by `uv`; it wil
 
 ## Test State
 
-The current `main` backend baseline has `149 passed`, clean Ruff
-check/format, clean mypy, a valid lockfile, Alembic revision
-`0005_operations (head)`, and no migration drift. Wave 2 is complete.
-Dedicated Wave 3 implementation plans for workstreams `04` and `06` are
-frozen. Workstream `04` is the next implementation owner; workstream `06`
-starts only after `0006_content_platforms` merges.
+The current `main` backend baseline has `240 passed`, clean Ruff check/format,
+clean mypy, a valid lockfile, Alembic revision
+`0007_intelligence_resolution (head)`, and no migration drift. Wave 3 is
+complete. Workstream `08` is the next implementation owner and must consume
+the stable generated OpenAPI contract rather than duplicate backend DTOs.
