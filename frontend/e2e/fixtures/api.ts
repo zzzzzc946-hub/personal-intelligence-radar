@@ -151,6 +151,16 @@ const json = (route: Route, body: unknown, status = 200) => route.fulfill({
   body: JSON.stringify(body),
 });
 
+const allowedFrontendResourceTypes = new Set([
+  "document",
+  "stylesheet",
+  "script",
+  "image",
+  "font",
+  "media",
+  "manifest",
+]);
+
 export async function installApiFixture(page: Page) {
   const requests: Array<{ method: string; path: string; body: unknown }> = [];
   const blockedRequests: string[] = [];
@@ -165,7 +175,11 @@ export async function installApiFixture(page: Page) {
       blockedRequests.push(url.toString());
       return route.abort();
     }
-    if (!url.pathname.startsWith("/api/")) return route.continue();
+    if (!url.pathname.startsWith("/api/")) {
+      if (allowedFrontendResourceTypes.has(request.resourceType())) return route.continue();
+      escapedRequests.push(url.toString());
+      return route.abort();
+    }
     const body = request.method() === "POST" ? request.postDataJSON() : null;
     requests.push({ method: request.method(), path: `${url.pathname}${url.search}`, body });
 

@@ -263,6 +263,16 @@ test("runs the complete local workbench without external Provider requests", asy
   const unknownApiStatus = await page.evaluate(async () => (await fetch("/api/v1/__fixture_guard__")).status);
   expect(unknownApiStatus).toBe(501);
   const activeOrigin = new URL(page.url());
+  const escapedUrl = new URL("/provider-like-path", activeOrigin).toString();
+  const sameOriginFetchRejected = await page.evaluate(async () => {
+    try {
+      await fetch("/provider-like-path");
+      return false;
+    } catch {
+      return true;
+    }
+  });
+  expect(sameOriginFetchRejected).toBe(true);
   activeOrigin.port = String(Number(activeOrigin.port) + 1);
   const blockedUrl = `${activeOrigin.origin}/provider-like-path`;
   const foreignFetchRejected = await page.evaluate(async (url) => {
@@ -276,7 +286,7 @@ test("runs the complete local workbench without external Provider requests", asy
   expect(foreignFetchRejected).toBe(true);
   expect(fixture.frontendOrigin).toBe(new URL(page.url()).origin);
   expect(fixture.blockedRequests).toEqual([blockedUrl]);
-  expect(fixture.escapedRequests).toEqual([]);
+  expect(fixture.escapedRequests).toEqual([escapedUrl]);
   await expectStableLayout(page, testInfo.project.name === "mobile-390");
   await page.screenshot({ path: testInfo.outputPath(`${testInfo.project.name}.png`) });
 });
