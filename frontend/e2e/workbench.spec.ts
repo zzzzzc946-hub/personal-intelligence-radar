@@ -40,12 +40,18 @@ test("runs the complete local workbench without external Provider requests", asy
 
   await page.getByRole("link", { name: "今日雷达" }).click();
   await expect(page.getByText("供应链出现新的结构性信号")).toBeVisible();
+  await expect(page.getByText("行业例行更新")).toBeVisible();
+  await page.getByLabel("最低分").selectOption("90");
+  await expect(page.getByText("供应链出现新的结构性信号")).toBeVisible();
+  await expect(page.getByText("行业例行更新")).toBeHidden();
   const radarRow = page.getByRole("button", { name: /供应链出现新的结构性信号/ });
   await radarRow.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: "关闭详情" })).toBeFocused();
   await expect(page.getByRole("dialog")).toContainText("local-fixture");
   await expect(page.getByRole("dialog")).toContainText("published_at");
+  await expect(page.getByRole("dialog")).toContainText("AI、供应链");
+  await expect(page.getByRole("dialog")).not.toContainText("[object Object]");
   const dialogBox = await page.getByRole("dialog").boundingBox();
   const navigationBoxAtDetail = await page.locator(".app-sidebar").boundingBox();
   if (testInfo.project.name === "mobile-390") expect(dialogBox!.y + dialogBox!.height).toBeLessThanOrEqual(navigationBoxAtDetail!.y);

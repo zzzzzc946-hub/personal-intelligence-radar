@@ -7,6 +7,7 @@ export const ids = {
   profile: "00000000-0000-4000-8000-000000000002",
   source: "00000000-0000-4000-8000-000000000003",
   entity: "00000000-0000-4000-8000-000000000010",
+  lowScoreEntity: "00000000-0000-4000-8000-000000000016",
   evidence: "00000000-0000-4000-8000-000000000011",
   conflict: "00000000-0000-4000-8000-000000000012",
   operation: "00000000-0000-4000-8000-000000000013",
@@ -19,12 +20,28 @@ const radar = [{
   entity_id: ids.entity,
   title: "供应链出现新的结构性信号",
   summary: "多来源信号在本周形成一致趋势。",
-  score: "0.91000000",
-  score_components: { relevance: "0.95", novelty: "0.82" },
+  score: "91.00",
+  score_components: {
+    keyword_title: { score: "25.00", matches: ["AI", "供应链"] },
+    source_diversity: { score: "10.00", providers: ["rss", "trendradar"] },
+    recency: { score: "10.00", last_seen_at: "2026-07-20T04:00:00+00:00" },
+    total: { score: "91.00" },
+  },
   provenance_count: 3,
   conflict_count: 1,
   feedback_state: [],
   last_seen_at: "2026-07-20T04:00:00Z",
+}, {
+  entity_kind: "event",
+  entity_id: ids.lowScoreEntity,
+  title: "行业例行更新",
+  summary: "低于九十分阈值的对照实体。",
+  score: "42.00",
+  score_components: { total: { score: "42.00" } },
+  provenance_count: 1,
+  conflict_count: 0,
+  feedback_state: [],
+  last_seen_at: "2026-07-20T03:00:00Z",
 }] satisfies components["schemas"]["RadarItemResponse"][];
 
 const json = (route: Route, body: unknown, status = 200) => route.fulfill({
@@ -49,7 +66,7 @@ export async function installApiFixture(page: Page) {
     if (url.pathname.endsWith(`/${ids.entity}/feedback`)) {
       const action = body && typeof body === "object" && "action" in body && typeof body.action === "string" ? body.action : "saved";
       feedbackState = [action];
-      return json(route, { operation_id: ids.operation, created: true, feedback_state: feedbackState, score: "0.91000000", score_components: {}, output_location: `feedback://${ids.operation}` } satisfies components["schemas"]["FeedbackResponse"]);
+      return json(route, { operation_id: ids.operation, created: true, feedback_state: feedbackState, score: "91.00", score_components: radar[0].score_components, output_location: `feedback://${ids.operation}` } satisfies components["schemas"]["FeedbackResponse"]);
     }
     if (url.pathname.endsWith(`/${ids.entity}`)) return json(route, { ...radar[0], feedback_state: feedbackState, fields: { public_note: "可公开验证" } } satisfies components["schemas"]["EntityDetailResponse"]);
     if (url.pathname.endsWith(`/knowledge/sources/${ids.source}/status`)) return json(route, { source_id: ids.source, workspace_id: ids.workspace, root_path: "/knowledge", source_kind: "markdown_directory", enabled: true, documents: [{ relative_path: "notes/radar.md", absolute_path: "/knowledge/notes/radar.md", status: "indexed", content_hash: "fixture", byte_size: 128, modified_at: "2026-07-20T02:00:00Z", indexed_at: "2026-07-20T02:05:00Z" }] } satisfies components["schemas"]["KnowledgeSourceStatusResponse"]);

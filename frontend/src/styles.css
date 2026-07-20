@@ -367,6 +367,20 @@ button.data-row:hover {
   margin: 0;
 }
 
+.score-component {
+  display: grid;
+  gap: 4px;
+  text-align: right;
+}
+
+.score-component-details {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 10px;
+  color: #66737d;
+}
+
 .feedback-actions {
   margin-top: 16px;
 }
