@@ -11,7 +11,7 @@ import {
 
 const item = (overrides: Partial<RadarItem>): RadarItem => ({
   entity_kind: "content",
-  entity_id: crypto.randomUUID(),
+  entity_id: "00000000-0000-4000-8000-000000000000",
   title: "Signal",
   summary: null,
   score: "75.00",
@@ -47,21 +47,43 @@ describe("radar presentation", () => {
     ]);
   });
 
-  it("filters without mutating the source and limits pulse to latest eight", () => {
+  it("filters without mutating the source and returns the latest eight in descending time order", () => {
     const values = Array.from({ length: 10 }, (_, index) => item({
+      entity_id: `00000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`,
       score: String(60 + index),
-      last_seen_at: `2026-07-20T${String(index).padStart(2, "0")}:00:00Z`,
+      last_seen_at: new Date(2026, 6, 20, index, 0).toISOString(),
     }));
     expect(filterRadarItems(values, { purpose: "all", minScore: 65 })).toHaveLength(5);
-    expect(latestPulse(values, 8)).toHaveLength(8);
+    expect(latestPulse(values, 8).map((value) => value.entity_id)).toEqual([
+      "00000000-0000-4000-8000-000000000010",
+      "00000000-0000-4000-8000-000000000009",
+      "00000000-0000-4000-8000-000000000008",
+      "00000000-0000-4000-8000-000000000007",
+      "00000000-0000-4000-8000-000000000006",
+      "00000000-0000-4000-8000-000000000005",
+      "00000000-0000-4000-8000-000000000004",
+      "00000000-0000-4000-8000-000000000003",
+    ]);
     expect(values).toHaveLength(10);
   });
 
-  it("groups current local day into now, afternoon, morning, and earlier", () => {
+  it("groups items by local time buckets and preserves each boundary", () => {
+    const now = new Date(2026, 6, 20, 17, 30);
     const groups = groupRadarByTime(
-      [item({ last_seen_at: "2026-07-20T10:00:00Z" })],
-      new Date("2026-07-20T12:00:00Z"),
+      [
+        item({ entity_id: "now", last_seen_at: new Date(2026, 6, 20, 17, 0).toISOString() }),
+        item({ entity_id: "afternoon", last_seen_at: new Date(2026, 6, 20, 12, 0).toISOString() }),
+        item({ entity_id: "morning", last_seen_at: new Date(2026, 6, 20, 0, 0).toISOString() }),
+        item({ entity_id: "earlier", last_seen_at: new Date(2026, 6, 19, 23, 59).toISOString() }),
+      ],
+      now,
     );
-    expect(groups.flatMap((group) => group.items)).toHaveLength(1);
+    expect(groups.map((group) => group.id)).toEqual(["now", "afternoon", "morning", "earlier"]);
+    expect(Object.fromEntries(groups.map((group) => [group.id, group.items.map((value) => value.entity_id)]))).toEqual({
+      now: ["now"],
+      afternoon: ["afternoon"],
+      morning: ["morning"],
+      earlier: ["earlier"],
+    });
   });
 });
