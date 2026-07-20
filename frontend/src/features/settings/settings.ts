@@ -1,0 +1,32 @@
+export const WORKBENCH_SETTINGS_KEY = "pir.workbench.settings.v1";
+
+export type WorkbenchSettings = {
+  workspaceId: string;
+  profileDraftId: string;
+  knowledgeSourceId?: string;
+  platformSourceId?: string;
+};
+
+export const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export function readSettings(): WorkbenchSettings {
+  try {
+    const raw = localStorage.getItem(WORKBENCH_SETTINGS_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : null;
+    if (!parsed || typeof parsed !== "object") return { workspaceId: "", profileDraftId: "" };
+    const values = parsed as Record<string, unknown>;
+    return {
+      workspaceId: typeof values.workspaceId === "string" ? values.workspaceId : "",
+      profileDraftId: typeof values.profileDraftId === "string" ? values.profileDraftId : "",
+      knowledgeSourceId: typeof values.knowledgeSourceId === "string" ? values.knowledgeSourceId : undefined,
+      platformSourceId: typeof values.platformSourceId === "string" ? values.platformSourceId : undefined,
+    };
+  } catch {
+    return { workspaceId: "", profileDraftId: "" };
+  }
+}
+
+export function hasRadarSettings(settings: WorkbenchSettings) {
+  return UUID_PATTERN.test(settings.workspaceId) && UUID_PATTERN.test(settings.profileDraftId);
+}

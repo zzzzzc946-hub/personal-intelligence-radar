@@ -1,0 +1,218 @@
+import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { WORKBENCH_SETTINGS_KEY } from "../settings/settings";
+import { RadarPage } from "./RadarPage";
+import { renderWorkbench } from "../../test/render";
+
+const workspaceId = "00000000-0000-4000-8000-000000000001";
+const profileDraftId = "00000000-0000-4000-8000-000000000002";
+
+const radarItems = [
+  {
+    entity_kind: "content",
+    entity_id: "00000000-0000-4000-8000-000000000010",
+    title: "供应链出现新的结构性信号",
+    summary: "多来源信号在本周形成一致趋势。",
+    score: "91.00",
+    score_components: {
+      keyword_title: { score: "25.00", matches: ["AI", "供应链"], raw_payload_body: "must-not-render", provider_private_field: "must-not-render" },
+      source_diversity: { score: "10.00", providers: ["rss", "trendradar"] },
+      recency: { score: "10.00", last_seen_at: "2026-07-20T04:00:00+00:00" },
+      total: { score: "91.00" },
+    },
+    provenance_count: 3,
+    conflict_count: 1,
+    feedback_state: ["saved"],
+    last_seen_at: "2026-07-20T04:00:00Z",
+  },
+  {
+    entity_kind: "event",
+    entity_id: "00000000-0000-4000-8000-000000000011",
+    title: "行业例行更新",
+    summary: null,
+    score: "42.00",
+    score_components: {},
+    provenance_count: 1,
+    conflict_count: 0,
+    feedback_state: ["not_relevant"],
+    last_seen_at: "2026-07-20T03:00:00Z",
+  },
+];
+
+describe("Today Radar", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  it("shows a structured unconfigured state without fetching", () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    renderWorkbench(<RadarPage />);
+    expect(screen.getByRole("heading", { name: "尚未配置 Workspace" })).toBeVisible();
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("scopes the request and supports stable client filters", async () => {
+    localStorage.setItem(
+      WORKBENCH_SETTINGS_KEY,
+      JSON.stringify({ workspaceId, profileDraftId }),
+    );
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(new Response(JSON.stringify(radarItems), { status: 200, headers: { "content-type": "application/json" } }));
+
+    renderWorkbench(<RadarPage />);
+    expect(await screen.findByText(radarItems[0].title)).toBeVisible();
+    const requestedUrl = (fetchSpy.mock.calls[0][0] as Request).url;
+    expect(requestedUrl).toContain(`workspace_id=${workspaceId}`);
+    expect(requestedUrl).toContain(`profile_draft_id=${profileDraftId}`);
+
+    await userEvent.selectOptions(screen.getByLabelText("实体类型"), "event");
+    expect(screen.queryByText(radarItems[0].title)).not.toBeInTheDocument();
+    expect(screen.getByText(radarItems[1].title)).toBeVisible();
+    await userEvent.selectOptions(screen.getByLabelText("反馈状态"), "relevant");
+    expect(screen.queryByText(radarItems[1].title)).not.toBeInTheDocument();
+  });
+
+  it("uses the backend 0 to 100 score scale for minimum score filters", async () => {
+    localStorage.setItem(WORKBENCH_SETTINGS_KEY, JSON.stringify({ workspaceId, profileDraftId }));
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify(radarItems), { status: 200, headers: { "content-type": "application/json" } }));
+    renderWorkbench(<RadarPage />);
+
+    expect(await screen.findByText(radarItems[0].title)).toBeVisible();
+    await userEvent.selectOptions(screen.getByLabelText("最低分"), "90");
+    expect(screen.getByText(radarItems[0].title)).toBeVisible();
+    expect(screen.queryByText(radarItems[1].title)).not.toBeInTheDocument();
+  });
+
+  it("renders nested score components without exposing raw or private details", async () => {
+    localStorage.setItem(WORKBENCH_SETTINGS_KEY, JSON.stringify({ workspaceId, profileDraftId }));
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = (input as Request).url;
+      if (url.includes("/intelligence/radar")) return new Response(JSON.stringify(radarItems), { status: 200, headers: { "content-type": "application/json" } });
+      if (url.includes("/evidence") || url.includes("/conflicts")) return new Response(JSON.stringify([]), { status: 200, headers: { "content-type": "application/json" } });
+      return new Response(JSON.stringify({ ...radarItems[0], fields: {} }), { status: 200, headers: { "content-type": "application/json" } });
+    });
+
+    renderWorkbench(<RadarPage />);
+    await userEvent.click(await screen.findByRole("button", { name: /供应链出现新的结构性信号/ }));
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent("keyword_title");
+    expect(dialog).toHaveTextContent("25.00");
+    expect(dialog).toHaveTextContent("AI、供应链");
+    expect(dialog).toHaveTextContent("rss、trendradar");
+    expect(dialog).not.toHaveTextContent("[object Object]");
+    expect(dialog).not.toHaveTextContent("must-not-render");
+  });
+
+  it("reports API failures without presenting success", async () => {
+    localStorage.setItem(
+      WORKBENCH_SETTINGS_KEY,
+      JSON.stringify({ workspaceId, profileDraftId }),
+    );
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ detail: "database unavailable" }), { status: 503, headers: { "content-type": "application/json" } }),
+    );
+    renderWorkbench(<RadarPage />);
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent("无法加载今日雷达"),
+    );
+    expect(screen.queryByText("已完成")).not.toBeInTheDocument();
+  });
+
+  it("renders loading, backend empty, and filtered empty states", async () => {
+    localStorage.setItem(WORKBENCH_SETTINGS_KEY, JSON.stringify({ workspaceId, profileDraftId }));
+    let resolveRadar!: (response: Response) => void;
+    vi.spyOn(globalThis, "fetch").mockReturnValue(new Promise((resolve) => { resolveRadar = resolve; }));
+    const view = renderWorkbench(<RadarPage />);
+    expect(screen.getByText("正在读取本地情报...")).toBeVisible();
+    resolveRadar(new Response(JSON.stringify([]), { status: 200, headers: { "content-type": "application/json" } }));
+    expect(await screen.findByRole("heading", { name: "当前筛选无结果" })).toBeVisible();
+    view.unmount();
+  });
+
+  it("sorts equal input deterministically by score then entity id", async () => {
+    localStorage.setItem(WORKBENCH_SETTINGS_KEY, JSON.stringify({ workspaceId, profileDraftId }));
+    const reversed = [radarItems[1], radarItems[0]];
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify(reversed), { status: 200, headers: { "content-type": "application/json" } }));
+    renderWorkbench(<RadarPage />);
+    const rows = await screen.findAllByRole("button", { name: /供应链出现新的结构性信号|行业例行更新/ });
+    expect(rows[0]).toHaveTextContent("供应链出现新的结构性信号");
+  });
+
+  it("keeps successful detail data when evidence is unavailable", async () => {
+    localStorage.setItem(WORKBENCH_SETTINGS_KEY, JSON.stringify({ workspaceId, profileDraftId }));
+    const requestedUrls: string[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = (input as Request).url;
+      requestedUrls.push(url);
+      if (url.includes("/intelligence/radar")) return new Response(JSON.stringify(radarItems), { status: 200, headers: { "content-type": "application/json" } });
+      if (url.endsWith("/evidence?workspace_id=" + workspaceId)) return new Response(JSON.stringify({ detail: "temporarily unavailable" }), { status: 503, headers: { "content-type": "application/json" } });
+      if (url.includes("/conflicts")) return new Response(JSON.stringify([]), { status: 200, headers: { "content-type": "application/json" } });
+      return new Response(JSON.stringify({ ...radarItems[0], fields: { public_note: "visible", raw_payload_body: "must-not-render" } }), { status: 200, headers: { "content-type": "application/json" } });
+    });
+    renderWorkbench(<RadarPage />);
+    await userEvent.click(await screen.findByRole("button", { name: /供应链出现新的结构性信号/ }));
+    expect(await screen.findByText("部分详情暂不可用，已保留成功返回的数据。")).toBeVisible();
+    expect(screen.queryByText("must-not-render")).not.toBeInTheDocument();
+    expect(requestedUrls.some((url) => url.includes(`workspace_id=${workspaceId}`) && url.includes(`profile_draft_id=${profileDraftId}`))).toBe(true);
+    expect(requestedUrls.filter((url) => url.includes("/evidence") || url.includes("/conflicts")).every((url) => url.includes(`workspace_id=${workspaceId}`))).toBe(true);
+  });
+
+  it("reuses the feedback idempotency key and disables concurrent actions", async () => {
+    localStorage.setItem(WORKBENCH_SETTINGS_KEY, JSON.stringify({ workspaceId, profileDraftId }));
+    const bodies: Array<{ idempotency_key: string; workspace_id: string; profile_draft_id: string }> = [];
+    let resolveFirstPost!: (response: Response) => void;
+    const firstPost = new Promise<Response>((resolve) => { resolveFirstPost = resolve; });
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const request = input as Request;
+      const url = request.url;
+      if (request.method === "POST") {
+        bodies.push((await request.clone().json()) as { idempotency_key: string; workspace_id: string; profile_draft_id: string });
+        const response = new Response(JSON.stringify({ operation_id: "00000000-0000-4000-8000-000000000099", created: bodies.length === 1, feedback_state: ["saved"], score: "91.00", score_components: {}, output_location: "feedback://99" }), { status: 200, headers: { "content-type": "application/json" } });
+        return bodies.length === 1 ? firstPost : response;
+      }
+      if (url.includes("/intelligence/radar")) return new Response(JSON.stringify(radarItems), { status: 200, headers: { "content-type": "application/json" } });
+      if (url.includes("/evidence") || url.includes("/conflicts")) return new Response(JSON.stringify([]), { status: 200, headers: { "content-type": "application/json" } });
+      return new Response(JSON.stringify({ ...radarItems[0], fields: {} }), { status: 200, headers: { "content-type": "application/json" } });
+    });
+    renderWorkbench(<RadarPage />);
+    await userEvent.click(await screen.findByRole("button", { name: /供应链出现新的结构性信号/ }));
+    const saveButton = await screen.findByRole("button", { name: "保存素材" });
+    await userEvent.click(saveButton);
+    expect(saveButton).toBeDisabled();
+    expect(screen.getByRole("button", { name: "标记相关" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "忽略" })).toBeDisabled();
+    resolveFirstPost(new Response(JSON.stringify({ operation_id: "00000000-0000-4000-8000-000000000099", created: true, feedback_state: ["saved"], score: "91.00", score_components: {}, output_location: "feedback://99" }), { status: 200, headers: { "content-type": "application/json" } }));
+    expect(await screen.findByText("feedback://99")).toBeVisible();
+    await waitFor(() => expect(saveButton).toBeEnabled());
+    await userEvent.click(saveButton);
+    await waitFor(() => expect(bodies).toHaveLength(2));
+    expect(bodies[1].idempotency_key).toBe(bodies[0].idempotency_key);
+    expect(bodies[0]).toMatchObject({ workspace_id: workspaceId, profile_draft_id: profileDraftId });
+  });
+
+  it("shows feedback failure and restores focus after closing the dialog", async () => {
+    localStorage.setItem(WORKBENCH_SETTINGS_KEY, JSON.stringify({ workspaceId, profileDraftId }));
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const request = input as Request;
+      const url = request.url;
+      if (request.method === "POST") return new Response(JSON.stringify({ detail: "conflict" }), { status: 409, headers: { "content-type": "application/json" } });
+      if (url.includes("/intelligence/radar")) return new Response(JSON.stringify(radarItems), { status: 200, headers: { "content-type": "application/json" } });
+      if (url.includes("/evidence") || url.includes("/conflicts")) return new Response(JSON.stringify([]), { status: 200, headers: { "content-type": "application/json" } });
+      return new Response(JSON.stringify({ ...radarItems[0], fields: {} }), { status: 200, headers: { "content-type": "application/json" } });
+    });
+    renderWorkbench(<RadarPage />);
+    const row = await screen.findByRole("button", { name: /供应链出现新的结构性信号/ });
+    await userEvent.click(row);
+    const dialog = await screen.findByRole("dialog");
+    expect(screen.getByRole("button", { name: "关闭详情" })).toHaveFocus();
+    await userEvent.click(screen.getByRole("button", { name: "保存素材" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("反馈提交失败");
+    dialog.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() => expect(row).toHaveFocus());
+  });
+});
