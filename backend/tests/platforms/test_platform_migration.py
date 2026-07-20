@@ -102,7 +102,7 @@ def test_platform_migration_round_trips_from_operations(tmp_path: Path) -> None:
         ).scalar_one()
     assert downgraded_revision == "0005_operations"
 
-    command.upgrade(config, "head")
+    command.upgrade(config, "0006_content_platforms")
     assert _application_tables(engine) == EXPECTED_TABLES
     with engine.connect() as connection:
         head_revision = connection.execute(
