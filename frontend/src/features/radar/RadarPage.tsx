@@ -1,4 +1,4 @@
-import { ChevronRight, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { EmptyState } from "../../components/EmptyState";
@@ -7,7 +7,14 @@ import { StatusBadge } from "../../components/StatusBadge";
 import { useSettings } from "../settings/SettingsContext";
 import { hasRadarSettings } from "../settings/settings";
 import { useEntityDetail, useFeedback, useRadar } from "./api";
-import type { EntityKind, RadarItem } from "./api";
+import type { RadarItem } from "./api";
+import { RadarCard } from "./RadarCard";
+import { RadarFilters } from "./RadarFilters";
+import { RadarPulse } from "./RadarPulse";
+import { RadarSkeleton } from "./RadarSkeleton";
+import { filterRadarItems, latestPulse, sortRadarItems } from "./presentation";
+import type { PurposeFilter, RadarViewModel } from "./presentation";
+import "./radar.css";
 
 const PRIVATE_SCORE_DETAIL = /raw|payload|hash|private|secret|credential|token/i;
 
@@ -34,55 +41,50 @@ function ScoreComponents({ components }: { components: Record<string, unknown> }
 export function RadarPage() {
   const { settings } = useSettings();
   const radar = useRadar(settings);
-  const [kind, setKind] = useState<"all" | EntityKind>("all");
-  const [feedbackState, setFeedbackState] = useState("all");
-  const [minScore, setMinScore] = useState("0");
+  const [purpose, setPurpose] = useState<PurposeFilter>("all");
   const [selected, setSelected] = useState<RadarItem | null>(null);
   const returnFocus = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
     if (!selected) returnFocus.current?.focus();
   }, [selected]);
-  const filtered = useMemo(
-    () => [...(radar.data ?? [])]
-      .filter((item) => kind === "all" || item.entity_kind === kind)
-      .filter((item) => feedbackState === "all" || item.feedback_state.includes(feedbackState))
-      .filter((item) => Number(item.score) >= Number(minScore))
-      .sort((a, b) => Number(b.score) - Number(a.score) || a.entity_id.localeCompare(b.entity_id)),
-    [radar.data, kind, feedbackState, minScore],
+  const sorted = useMemo(
+    () => sortRadarItems(filterRadarItems(radar.data ?? [], { purpose, minScore: settings.radarMinScore }), settings.radarSort),
+    [radar.data, purpose, settings.radarMinScore, settings.radarSort],
   );
+  const pulse = useMemo(() => latestPulse(radar.data ?? [], 8), [radar.data]);
+  const openItem = (item: RadarViewModel, trigger: HTMLButtonElement) => {
+    returnFocus.current = trigger;
+    setSelected(item);
+  };
 
   if (!hasRadarSettings(settings)) {
-    return <><PageHeader title="今日雷达" /><EmptyState title="尚未配置 Workspace"><p>请在设置中保存有效的 Workspace ID 与 Profile Draft ID。</p></EmptyState></>;
+    return <><PageHeader title="今日情报" /><EmptyState title="尚未配置 Workspace"><p>请在设置中保存有效的 Workspace ID 与 Profile Draft ID。</p></EmptyState></>;
   }
   return (
     <>
-      <PageHeader title="今日雷达" actions={<StatusBadge status={radar.isLoading ? "running" : radar.isError ? "failure" : "success"} />} />
-      <div className="filter-bar">
-        <label>实体类型<select value={kind} onChange={(e) => setKind(e.target.value as "all" | EntityKind)}><option value="all">全部</option><option value="event">事件</option><option value="content">内容</option><option value="account">账号</option></select></label>
-        <label>反馈状态<select value={feedbackState} onChange={(e) => setFeedbackState(e.target.value)}><option value="all">全部</option><option value="saved">已保存</option><option value="relevant">相关</option><option value="dismissed">已忽略</option></select></label>
-        <label>最低分<select value={minScore} onChange={(e) => setMinScore(e.target.value)}><option value="0">不限</option><option value="50">50 分</option><option value="75">75 分</option><option value="90">90 分</option></select></label>
-      </div>
+      <PageHeader title="今日情报" actions={<StatusBadge status={radar.isLoading ? "running" : radar.isError ? "failure" : "success"} />} />
+      <RadarFilters purpose={purpose} onPurposeChange={setPurpose} />
       {radar.isError ? <p role="alert" className="error-banner">无法加载今日雷达。请检查本地服务与设置。</p> : null}
-      {radar.isLoading ? <p className="muted">正在读取本地情报...</p> : null}
-      {!radar.isLoading && !radar.isError && filtered.length === 0 ? <EmptyState title="当前筛选无结果"><p>调整筛选条件或等待下一次本地运行。</p></EmptyState> : null}
-      <div className="radar-layout">
-        <div className="data-list">
-          {filtered.map((item) => <RadarRow key={`${item.entity_kind}:${item.entity_id}`} item={item} onOpen={(button) => { returnFocus.current = button; setSelected(item); }} />)}
+      {radar.isLoading ? <RadarSkeleton /> : null}
+      {!radar.isLoading && !radar.isError && (radar.data?.length ?? 0) === 0 ? <EmptyState title="暂无今日情报"><p>等待下一次本地运行带来新的情报。</p></EmptyState> : null}
+      {!radar.isLoading && !radar.isError && (radar.data?.length ?? 0) > 0 && sorted.length === 0 ? <EmptyState title="当前筛选无结果"><p>调整筛选条件或等待下一次本地运行。</p></EmptyState> : null}
+      {!radar.isLoading && !radar.isError && sorted.length > 0 ? <div className="radar-command-center" data-density={settings.radarDensity}>
+        <main>
+          <section className="radar-primary" aria-label="今日重点情报">
+            <div className="radar-featured-section">
+            <h2 id="radar-featured-title">今日重点情报</h2>
+            <RadarCard item={sorted[0]} featured onOpen={(trigger) => openItem(sorted[0], trigger)} />
+            </div>
+          {sorted.length > 1 ? <div className="radar-support-grid" aria-label="更多重点情报">
+            {sorted.slice(1).map((item) => <RadarCard key={`${item.entity_kind}:${item.entity_id}`} item={item} featured={false} onOpen={(trigger) => openItem(item, trigger)} />)}
+          </div> : null}
+          </section>
+        </main>
+        <RadarPulse items={pulse} onOpen={openItem} />
         </div>
-        {selected ? <EntityPanel item={selected} onClose={() => setSelected(null)} /> : null}
-      </div>
+      : null}
+      {selected ? <EntityPanel item={selected} onClose={() => setSelected(null)} /> : null}
     </>
-  );
-}
-
-function RadarRow({ item, onOpen }: { item: RadarItem; onOpen: (button: HTMLButtonElement) => void }) {
-  return (
-    <button className="data-row radar-row" onClick={(event) => onOpen(event.currentTarget)}>
-      <span className="score-value">{item.score}</span>
-      <span className="row-main"><strong>{item.title}</strong><small>{item.summary ?? "暂无摘要"}</small></span>
-      <span className="row-meta">{item.entity_kind} · {item.provenance_count} 来源{item.conflict_count ? ` · ${item.conflict_count} 冲突` : ""}</span>
-      <ChevronRight aria-hidden="true" size={18} />
-    </button>
   );
 }
 

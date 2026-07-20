@@ -1,0 +1,295 @@
+.radar-command-center {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(244px, 288px);
+  align-items: start;
+  gap: 24px;
+  margin-top: 20px;
+}
+
+.radar-primary,
+.radar-card-copy,
+.radar-pulse li,
+.radar-skeleton {
+  min-width: 0;
+}
+
+.radar-filters {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #d8dee3;
+}
+
+.radar-purpose-filters,
+.radar-preference-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.radar-purpose-filters button,
+.radar-clear-filters {
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 1px solid #c8d2d8;
+  border-radius: 5px;
+  background: #fff;
+  color: #41515a;
+}
+
+.radar-purpose-filters button[aria-pressed="true"] {
+  border-color: #176d68;
+  background: #e4f1ee;
+  color: #154f4c;
+  font-weight: 700;
+}
+
+.radar-preference-controls {
+  color: #56646e;
+  font-size: 13px;
+}
+
+.radar-preference-controls label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.radar-preference-controls input[type="range"] {
+  width: 132px;
+  accent-color: #176d68;
+}
+
+.radar-preference-controls select {
+  min-height: 32px;
+  border: 1px solid #c8d2d8;
+  border-radius: 4px;
+  background: #fff;
+  color: #27363d;
+}
+
+.radar-preference-controls output {
+  min-width: 28px;
+  color: #176d68;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.radar-featured-section h2,
+.radar-pulse h2 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.35;
+}
+
+.radar-featured-section {
+  margin-top: 22px;
+}
+
+.radar-card {
+  overflow: hidden;
+  border: 1px solid #d6dde1;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.radar-card-open {
+  display: grid;
+  grid-template-columns: 50px minmax(0, 1fr);
+  width: 100%;
+  min-height: 116px;
+  padding: 16px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+
+.radar-card-open:hover {
+  background: #f5f8f8;
+}
+
+.radar-card-visual {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid currentColor;
+  border-radius: 5px;
+}
+
+.radar-card-copy,
+.radar-card-meta {
+  display: grid;
+  gap: 7px;
+}
+
+.radar-card-meta {
+  grid-template-columns: minmax(0, 1fr) auto;
+  color: #65747d;
+  font-size: 12px;
+}
+
+.radar-card-copy strong,
+.radar-card-summary,
+.radar-card-stats,
+.radar-pulse strong {
+  overflow-wrap: anywhere;
+}
+
+.radar-card-copy strong {
+  color: #202e34;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.radar-card-summary {
+  color: #52616a;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.radar-card-stats {
+  color: #65747d;
+  font-size: 12px;
+}
+
+.radar-card-featured {
+  margin-top: 10px;
+  border-left: 4px solid #176d68;
+}
+
+.radar-card-featured .radar-card-open {
+  min-height: 174px;
+}
+
+.radar-support-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.radar-support-grid .radar-card-open {
+  grid-template-columns: 42px minmax(0, 1fr);
+  min-height: 126px;
+  padding: 14px;
+}
+
+.radar-support-grid .radar-card-visual {
+  width: 30px;
+  height: 30px;
+}
+
+.radar-command-center[data-density="compact"] .radar-card-open {
+  min-height: 96px;
+  padding: 12px;
+}
+
+.radar-command-center[data-density="compact"] .radar-card-featured .radar-card-open {
+  min-height: 142px;
+}
+
+.purpose-must .radar-card-visual { color: #176d68; background: #e4f1ee; }
+.purpose-idea .radar-card-visual { color: #98620e; background: #fff3d8; }
+.purpose-account .radar-card-visual { color: #2e677c; background: #e4f0f4; }
+.purpose-event .radar-card-visual { color: #5c5e83; background: #ececf5; }
+.purpose-risk .radar-card-visual { color: #a1433e; background: #fff0ee; }
+
+.radar-pulse {
+  padding-left: 18px;
+  border-left: 1px solid #d8dee3;
+}
+
+.radar-pulse-heading {
+  padding-bottom: 12px;
+  border-bottom: 1px solid #d8dee3;
+}
+
+.radar-pulse-heading .eyebrow { margin-bottom: 4px; }
+
+.radar-pulse ol {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.radar-pulse li { border-bottom: 1px solid #e1e6e9; }
+
+.radar-pulse li button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  width: 100%;
+  min-height: 67px;
+  padding: 10px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+
+.radar-pulse li button:hover { color: #176d68; }
+
+.radar-pulse li button > span {
+  display: flex;
+  grid-column: 1;
+  justify-content: space-between;
+  gap: 8px;
+  color: #66737d;
+  font-size: 11px;
+}
+
+.radar-pulse li strong { grid-column: 1; font-size: 13px; line-height: 1.35; }
+.radar-pulse li svg { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+
+.detail-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  width: min(440px, 100vw);
+  overflow-y: auto;
+}
+
+.radar-skeleton {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(244px, 288px);
+  gap: 12px 24px;
+  margin-top: 20px;
+}
+
+.radar-skeleton p { grid-column: 1 / -1; margin: 0; color: #65747d; }
+.radar-skeleton-featured,
+.radar-skeleton-grid > div,
+.radar-skeleton-pulse > div { background: #e2e8eb; }
+.radar-skeleton-featured { min-height: 174px; }
+.radar-skeleton-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.radar-skeleton-grid > div { min-height: 126px; }
+.radar-skeleton-pulse { display: grid; gap: 1px; grid-column: 2; grid-row: 2 / span 2; }
+.radar-skeleton-pulse > div { min-height: 51px; }
+
+@media (max-width: 820px) {
+  .radar-command-center,
+  .radar-skeleton { grid-template-columns: minmax(0, 1fr); }
+
+  .radar-pulse { padding: 18px 0 0; border-top: 1px solid #d8dee3; border-left: 0; }
+  .radar-skeleton-pulse { grid-column: 1; grid-row: auto; }
+}
+
+@media (max-width: 480px) {
+  .radar-support-grid { grid-template-columns: minmax(0, 1fr); }
+  .radar-preference-controls { align-items: flex-start; }
+  .radar-preference-controls label { width: 100%; justify-content: space-between; }
+  .radar-preference-controls input[type="range"] { width: min(46vw, 156px); }
+}
+
+@media (max-width: 320px) {
+  .radar-card-open { grid-template-columns: 38px minmax(0, 1fr); padding: 12px; }
+  .radar-card-visual { width: 28px; height: 28px; }
+  .radar-purpose-filters button { padding: 5px 7px; font-size: 12px; }
+}

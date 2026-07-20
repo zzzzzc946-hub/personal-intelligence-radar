@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -41,6 +41,10 @@ const radarItems = [
   },
 ];
 
+async function findRadarCards() {
+  return screen.findByRole("region", { name: "今日重点情报" });
+}
+
 describe("Today Radar", () => {
   beforeEach(() => {
     localStorage.clear();
@@ -54,7 +58,7 @@ describe("Today Radar", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it("scopes the request and supports stable client filters", async () => {
+  it("scopes the request and supports command-center filters", async () => {
     localStorage.setItem(
       WORKBENCH_SETTINGS_KEY,
       JSON.stringify({ workspaceId, profileDraftId }),
@@ -64,16 +68,21 @@ describe("Today Radar", () => {
       .mockResolvedValue(new Response(JSON.stringify(radarItems), { status: 200, headers: { "content-type": "application/json" } }));
 
     renderWorkbench(<RadarPage />);
-    expect(await screen.findByText(radarItems[0].title)).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "今日情报" })).toBeVisible();
+    const cards = await findRadarCards();
+    expect(cards).toBeVisible();
+    expect(screen.getByRole("complementary", { name: "实时脉冲" })).toBeVisible();
+    expect(screen.getAllByRole("article")).toHaveLength(radarItems.length);
     const requestedUrl = (fetchSpy.mock.calls[0][0] as Request).url;
     expect(requestedUrl).toContain(`workspace_id=${workspaceId}`);
     expect(requestedUrl).toContain(`profile_draft_id=${profileDraftId}`);
 
-    await userEvent.selectOptions(screen.getByLabelText("实体类型"), "event");
-    expect(screen.queryByText(radarItems[0].title)).not.toBeInTheDocument();
-    expect(screen.getByText(radarItems[1].title)).toBeVisible();
-    await userEvent.selectOptions(screen.getByLabelText("反馈状态"), "relevant");
-    expect(screen.queryByText(radarItems[1].title)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "风险预警" }));
+    expect(within(cards).getByText(radarItems[0].title)).toBeVisible();
+    expect(within(cards).queryByText(radarItems[1].title)).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("推荐强度"), { target: { value: "90" } });
+    expect(within(cards).queryByText(radarItems[1].title)).not.toBeInTheDocument();
   });
 
   it("uses the backend 0 to 100 score scale for minimum score filters", async () => {
@@ -81,10 +90,41 @@ describe("Today Radar", () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify(radarItems), { status: 200, headers: { "content-type": "application/json" } }));
     renderWorkbench(<RadarPage />);
 
-    expect(await screen.findByText(radarItems[0].title)).toBeVisible();
-    await userEvent.selectOptions(screen.getByLabelText("最低分"), "90");
-    expect(screen.getByText(radarItems[0].title)).toBeVisible();
-    expect(screen.queryByText(radarItems[1].title)).not.toBeInTheDocument();
+    const cards = await findRadarCards();
+    expect(within(cards).getByText(radarItems[0].title)).toBeVisible();
+    fireEvent.change(screen.getByLabelText("推荐强度"), { target: { value: "90" } });
+    expect(within(cards).getByText(radarItems[0].title)).toBeVisible();
+    expect(within(cards).queryByText(radarItems[1].title)).not.toBeInTheDocument();
+  });
+
+  it("renders the latest eight pulse items independently from recommendation cards", async () => {
+    localStorage.setItem(WORKBENCH_SETTINGS_KEY, JSON.stringify({ workspaceId, profileDraftId }));
+    const pulseItems = Array.from({ length: 10 }, (_, index) => ({
+      ...radarItems[0],
+      conflict_count: 0,
+      entity_id: `00000000-0000-4000-8000-${String(index + 20).padStart(12, "0")}`,
+      title: `脉冲情报 ${index + 1}`,
+      score: String(100 - index),
+      last_seen_at: new Date(Date.UTC(2026, 6, 20, index)).toISOString(),
+    }));
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify(pulseItems), { status: 200, headers: { "content-type": "application/json" } }));
+
+    renderWorkbench(<RadarPage />);
+
+    const cards = await findRadarCards();
+    expect(within(cards).getAllByRole("article")[0]).toHaveTextContent("脉冲情报 1");
+    const pulse = screen.getByRole("complementary", { name: "实时脉冲" });
+    expect(within(pulse).getAllByRole("listitem")).toHaveLength(8);
+    expect(within(pulse).getAllByRole("button").map((button) => button.textContent)).toEqual([
+      expect.stringContaining("脉冲情报 10"),
+      expect.stringContaining("脉冲情报 9"),
+      expect.stringContaining("脉冲情报 8"),
+      expect.stringContaining("脉冲情报 7"),
+      expect.stringContaining("脉冲情报 6"),
+      expect.stringContaining("脉冲情报 5"),
+      expect.stringContaining("脉冲情报 4"),
+      expect.stringContaining("脉冲情报 3"),
+    ]);
   });
 
   it("renders nested score components without exposing raw or private details", async () => {
@@ -97,7 +137,7 @@ describe("Today Radar", () => {
     });
 
     renderWorkbench(<RadarPage />);
-    await userEvent.click(await screen.findByRole("button", { name: /供应链出现新的结构性信号/ }));
+    await userEvent.click(within(await findRadarCards()).getByRole("button", { name: /供应链出现新的结构性信号/ }));
     const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveTextContent("keyword_title");
     expect(dialog).toHaveTextContent("25.00");
@@ -129,7 +169,7 @@ describe("Today Radar", () => {
     const view = renderWorkbench(<RadarPage />);
     expect(screen.getByText("正在读取本地情报...")).toBeVisible();
     resolveRadar(new Response(JSON.stringify([]), { status: 200, headers: { "content-type": "application/json" } }));
-    expect(await screen.findByRole("heading", { name: "当前筛选无结果" })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "暂无今日情报" })).toBeVisible();
     view.unmount();
   });
 
@@ -138,7 +178,7 @@ describe("Today Radar", () => {
     const reversed = [radarItems[1], radarItems[0]];
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify(reversed), { status: 200, headers: { "content-type": "application/json" } }));
     renderWorkbench(<RadarPage />);
-    const rows = await screen.findAllByRole("button", { name: /供应链出现新的结构性信号|行业例行更新/ });
+    const rows = within(await findRadarCards()).getAllByRole("button", { name: /供应链出现新的结构性信号|行业例行更新/ });
     expect(rows[0]).toHaveTextContent("供应链出现新的结构性信号");
   });
 
@@ -154,7 +194,7 @@ describe("Today Radar", () => {
       return new Response(JSON.stringify({ ...radarItems[0], fields: { public_note: "visible", raw_payload_body: "must-not-render" } }), { status: 200, headers: { "content-type": "application/json" } });
     });
     renderWorkbench(<RadarPage />);
-    await userEvent.click(await screen.findByRole("button", { name: /供应链出现新的结构性信号/ }));
+    await userEvent.click(within(await findRadarCards()).getByRole("button", { name: /供应链出现新的结构性信号/ }));
     expect(await screen.findByText("部分详情暂不可用，已保留成功返回的数据。")).toBeVisible();
     expect(screen.queryByText("must-not-render")).not.toBeInTheDocument();
     expect(requestedUrls.some((url) => url.includes(`workspace_id=${workspaceId}`) && url.includes(`profile_draft_id=${profileDraftId}`))).toBe(true);
@@ -179,7 +219,7 @@ describe("Today Radar", () => {
       return new Response(JSON.stringify({ ...radarItems[0], fields: {} }), { status: 200, headers: { "content-type": "application/json" } });
     });
     renderWorkbench(<RadarPage />);
-    await userEvent.click(await screen.findByRole("button", { name: /供应链出现新的结构性信号/ }));
+    await userEvent.click(within(await findRadarCards()).getByRole("button", { name: /供应链出现新的结构性信号/ }));
     const saveButton = await screen.findByRole("button", { name: "保存素材" });
     await userEvent.click(saveButton);
     expect(saveButton).toBeDisabled();
@@ -205,7 +245,7 @@ describe("Today Radar", () => {
       return new Response(JSON.stringify({ ...radarItems[0], fields: {} }), { status: 200, headers: { "content-type": "application/json" } });
     });
     renderWorkbench(<RadarPage />);
-    const row = await screen.findByRole("button", { name: /供应链出现新的结构性信号/ });
+    const row = within(await findRadarCards()).getByRole("button", { name: /供应链出现新的结构性信号/ });
     await userEvent.click(row);
     const dialog = await screen.findByRole("dialog");
     expect(screen.getByRole("button", { name: "关闭详情" })).toHaveFocus();
