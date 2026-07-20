@@ -1,12 +1,35 @@
 import { expect, test } from "@playwright/test";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import { ids, installApiFixture } from "./fixtures/api";
 
 async function expectStableLayout(page: Page, mobile: boolean) {
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-  await expect(page.getByRole("navigation", { name: "工作台导航" })).toBeVisible();
-  if (mobile) await expect(page.locator(".workspace")).toBeVisible();
+  const viewport = await page.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight }));
+  const header = page.locator(".app-header");
+  const navigation = page.getByRole("navigation", { name: "工作台导航" });
+  const workspace = page.locator(".workspace");
+  await expect(navigation).toBeVisible();
+  await expect(workspace).toBeVisible();
+
+  const [headerBox, navigationBox, workspaceBox] = await Promise.all([
+    header.boundingBox(),
+    navigation.boundingBox(),
+    workspace.boundingBox(),
+  ]);
+  expect(headerBox).not.toBeNull();
+  expect(navigationBox).not.toBeNull();
+  expect(workspaceBox).not.toBeNull();
+  expect(headerBox!.x).toBe(0);
+  expect(Math.round(headerBox!.x + headerBox!.width)).toBe(viewport.width);
+  expect(navigationBox!.x).toBeGreaterThanOrEqual(headerBox!.x);
+  expect(Math.round(navigationBox!.x + navigationBox!.width)).toBeLessThanOrEqual(Math.round(headerBox!.x + headerBox!.width));
+  expect(navigationBox!.y).toBeGreaterThanOrEqual(headerBox!.y);
+  expect(Math.round(navigationBox!.y + navigationBox!.height)).toBeLessThanOrEqual(Math.round(headerBox!.y + headerBox!.height));
+  expect(workspaceBox!.x).toBe(0);
+  expect(Math.round(workspaceBox!.x + workspaceBox!.width)).toBe(viewport.width);
+  expect(workspaceBox!.y).toBeGreaterThanOrEqual(Math.round(headerBox!.y + headerBox!.height));
+  if (mobile) expect(workspaceBox!.y).toBeGreaterThanOrEqual(headerBox!.y + headerBox!.height);
 }
 
 async function seedRadarSettings(page: Page, overrides: Partial<{
@@ -32,6 +55,45 @@ async function seedRadarSettings(page: Page, overrides: Partial<{
 
 async function expectNoHorizontalOverflow(page: Page) {
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth === document.documentElement.clientWidth)).toBe(true);
+}
+
+async function expectHorizontallyContained(locator: Locator, viewportWidth: number) {
+  const box = await locator.boundingBox();
+  expect(box).not.toBeNull();
+  expect(box!.x).toBeGreaterThanOrEqual(0);
+  expect(Math.round(box!.x + box!.width)).toBeLessThanOrEqual(viewportWidth);
+}
+
+async function expectDrawerGeometry(page: Page, viewport: { width: number; height: number }) {
+  const drawer = page.getByRole("dialog");
+  const drawerBox = await drawer.boundingBox();
+  expect(drawerBox).not.toBeNull();
+  if (viewport.width <= 390) {
+    expect(drawerBox!.x).toBe(0);
+    expect(drawerBox!.width).toBe(viewport.width);
+    expect(Math.round(drawerBox!.y + drawerBox!.height)).toBe(viewport.height);
+    for (const locator of [
+      drawer.locator("#entity-drawer-title"),
+      drawer.getByRole("button", { name: "关闭详情" }),
+      drawer.getByRole("button", { name: "标记相关" }),
+      drawer.getByRole("button", { name: "保存素材" }),
+      drawer.getByRole("button", { name: "忽略" }),
+    ]) await expectHorizontallyContained(locator, viewport.width);
+    return;
+  }
+
+  expect(drawerBox!.x).toBeGreaterThan(0);
+  expect(Math.round(drawerBox!.x + drawerBox!.width)).toBe(viewport.width);
+  expect(drawerBox!.y).toBe(0);
+  expect(Math.round(drawerBox!.y + drawerBox!.height)).toBe(viewport.height);
+  const contentHeading = page.getByRole("heading", { name: "今日情报" });
+  await expectHorizontallyContained(contentHeading, viewport.width);
+  const contentHeadingBox = await contentHeading.boundingBox();
+  expect(contentHeadingBox).not.toBeNull();
+  expect(Math.round(contentHeadingBox!.x + contentHeadingBox!.width)).toBeLessThanOrEqual(Math.round(drawerBox!.x));
+  await expectHorizontallyContained(drawer.locator("#entity-drawer-title"), viewport.width);
+  await expectHorizontallyContained(drawer.getByRole("button", { name: "关闭详情" }), viewport.width);
+  await expectHorizontallyContained(drawer.getByRole("button", { name: "保存素材" }), viewport.width);
 }
 
 test("opens filtered command-center intelligence in the complete analysis route", async ({ page }) => {
@@ -86,6 +148,14 @@ test("uses deterministic radar fixtures for sorting, feedback, source fallback, 
   await page.locator(".radar-primary").getByRole("button", { name: /部分详情不可用且来源地址无效/ }).click();
   await expect(drawer).toContainText("部分详情暂不可用，已保留成功返回的数据。");
   await expect(drawer).toContainText("暂无可验证主来源");
+  await page.getByRole("button", { name: "关闭详情" }).click();
+
+  await page.getByRole("button", { name: "风险预警", exact: true }).click();
+  await page.getByRole("article").getByRole("button").click();
+  await expect(drawer.getByRole("heading", { name: "冲突" })).toBeVisible();
+  await expect(drawer).toContainText("published_at");
+  await expect(drawer).toContainText("2 个来源值");
+  await page.getByRole("button", { name: "关闭详情" }).click();
 
   await page.getByRole("link", { name: "时间线" }).click();
   await expect(page.getByRole("article").filter({ hasText: "社区正在讨论新的创作工作流" })).toContainText("已保存");
@@ -109,23 +179,13 @@ test("keeps the drawer usable without overflow across sizes, dark compact densit
   for (const viewport of [{ width: 1440, height: 900 }, { width: 1024, height: 768 }, { width: 390, height: 844 }, { width: 320, height: 720 }]) {
     await page.setViewportSize(viewport);
     await expectNoHorizontalOverflow(page);
-    if (viewport.width === 390) {
-      const box = await drawer.boundingBox();
-      expect(box).not.toBeNull();
-      expect(box!.x).toBe(0);
-      expect(box!.width).toBe(390);
-      expect(box!.y).toBeGreaterThan(0);
-      expect(Math.round(box!.y + box!.height)).toBe(844);
-    }
+    await expectStableLayout(page, viewport.width <= 390);
+    await expectDrawerGeometry(page, viewport);
   }
 });
 
 test("runs the complete local workbench without external Provider requests", async ({ page }, testInfo) => {
-  const externalRequests: string[] = [];
-  page.on("request", (request) => {
-    if (new URL(request.url()).hostname !== "127.0.0.1") externalRequests.push(request.url());
-  });
-  const requests = await installApiFixture(page);
+  const fixture = await installApiFixture(page);
   await page.goto("/settings");
 
   const workspaceInput = page.getByLabel("Workspace ID");
@@ -194,15 +254,29 @@ test("runs the complete local workbench without external Provider requests", asy
   await expect(output).toBeVisible();
   await expectNoHorizontalOverflow(page);
 
-  const dryRunRequest = requests.find((request) => request.method === "POST" && request.path.includes("/platforms/sources/"));
-  const feedbackRequest = requests.find((request) => request.method === "POST" && request.path.includes("/feedback"));
+  const dryRunRequest = fixture.requests.find((request) => request.method === "POST" && request.path.includes("/platforms/sources/"));
+  const feedbackRequest = fixture.requests.find((request) => request.method === "POST" && request.path.includes("/feedback"));
   expect(feedbackRequest?.body).toMatchObject({ action: "saved", workspace_id: ids.workspace, profile_draft_id: ids.profile });
   expect(dryRunRequest?.body).toMatchObject({ mode: "dry_run", workspace_id: ids.workspace });
-  expect(JSON.stringify(requests)).not.toContain("live_permit");
-  expect(requests.every((request) => request.path.startsWith("/api/v1/"))).toBe(true);
-  expect(externalRequests).toEqual([]);
+  expect(JSON.stringify(fixture.requests)).not.toContain("live_permit");
+  expect(fixture.requests.every((request) => request.path.startsWith("/api/v1/"))).toBe(true);
   const unknownApiStatus = await page.evaluate(async () => (await fetch("/api/v1/__fixture_guard__")).status);
   expect(unknownApiStatus).toBe(501);
+  const activeOrigin = new URL(page.url());
+  activeOrigin.port = String(Number(activeOrigin.port) + 1);
+  const blockedUrl = `${activeOrigin.origin}/provider-like-path`;
+  const foreignFetchRejected = await page.evaluate(async (url) => {
+    try {
+      await fetch(url);
+      return false;
+    } catch {
+      return true;
+    }
+  }, blockedUrl);
+  expect(foreignFetchRejected).toBe(true);
+  expect(fixture.frontendOrigin).toBe(new URL(page.url()).origin);
+  expect(fixture.blockedRequests).toEqual([blockedUrl]);
+  expect(fixture.escapedRequests).toEqual([]);
   await expectStableLayout(page, testInfo.project.name === "mobile-390");
   await page.screenshot({ path: testInfo.outputPath(`${testInfo.project.name}.png`) });
 });

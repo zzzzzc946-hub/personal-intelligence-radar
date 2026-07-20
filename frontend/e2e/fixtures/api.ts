@@ -153,11 +153,18 @@ const json = (route: Route, body: unknown, status = 200) => route.fulfill({
 
 export async function installApiFixture(page: Page) {
   const requests: Array<{ method: string; path: string; body: unknown }> = [];
+  const blockedRequests: string[] = [];
+  const escapedRequests: string[] = [];
+  let frontendOrigin: string | undefined;
   let feedbackState: string[] = [];
   await page.route("**/*", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
-    if (url.hostname !== "127.0.0.1") return route.abort();
+    if (!frontendOrigin && request.isNavigationRequest() && request.resourceType() === "document" && url.hostname === "127.0.0.1") frontendOrigin = url.origin;
+    if (!frontendOrigin || url.origin !== frontendOrigin) {
+      blockedRequests.push(url.toString());
+      return route.abort();
+    }
     if (!url.pathname.startsWith("/api/")) return route.continue();
     const body = request.method() === "POST" ? request.postDataJSON() : null;
     requests.push({ method: request.method(), path: `${url.pathname}${url.search}`, body });
@@ -188,5 +195,10 @@ export async function installApiFixture(page: Page) {
     if (url.pathname.endsWith(`/platforms/sources/${ids.source}/fetch`)) return json(route, { operation_id: ids.operation, source_id: ids.source, status: "success", inserted_count: 0, duplicate_count: 0, warning_count: 0, output_location: `platform-fetch://${ids.operation}`, error_code: null } satisfies components["schemas"]["PlatformFetchResponse"]);
     return json(route, { detail: `Unhandled local fixture route: ${request.method()} ${url.pathname}` }, 501);
   });
-  return requests;
+  return {
+    requests,
+    blockedRequests,
+    escapedRequests,
+    get frontendOrigin() { return frontendOrigin; },
+  };
 }
