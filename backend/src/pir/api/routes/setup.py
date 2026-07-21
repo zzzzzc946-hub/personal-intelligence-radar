@@ -1,15 +1,26 @@
 import ipaddress
 import uuid
 from dataclasses import asdict
-from typing import Self, cast
+from pathlib import Path
+from typing import Annotated, Self, cast
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy.orm import Session
 
 from pir.api.dependencies import get_session
 from pir.core.settings import Settings
-from pir.setup import FREE_FEED_CATALOG, SetupState, SourceSummary, WorkspaceSetupState
+from pir.setup import (
+    FREE_FEED_CATALOG,
+    BootstrapConflictError,
+    BootstrapInput,
+    BootstrapResult,
+    BootstrapValidationError,
+    SetupState,
+    SourceSummary,
+    WorkspaceSetupState,
+    bootstrap_workspace,
+)
 from pir.setup import load_setup_state as load_state
 
 
@@ -110,6 +121,76 @@ class SetupStateResponse(BaseModel):
         )
 
 
+class BootstrapRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    idempotency_key: uuid.UUID
+    workspace_name: str = Field(min_length=1, max_length=200)
+    industry: str | None = Field(default=None, max_length=200)
+    knowledge_path: Annotated[str, Field(max_length=4096)] | None = None
+    rss_catalog_keys: list[Annotated[str, Field(max_length=128)]] = Field(
+        default_factory=list,
+        max_length=20,
+    )
+    custom_rss_urls: list[Annotated[str, Field(max_length=2048)]] = Field(
+        default_factory=list,
+        max_length=20,
+    )
+
+    @model_validator(mode="after")
+    def normalize_text(self) -> Self:
+        self.workspace_name = self.workspace_name.strip()
+        if not self.workspace_name:
+            raise ValueError("workspace_name must not be blank")
+        if self.industry is not None:
+            self.industry = self.industry.strip() or None
+        if self.knowledge_path is not None:
+            self.knowledge_path = self.knowledge_path.strip() or None
+        self.rss_catalog_keys = [value.strip() for value in self.rss_catalog_keys]
+        self.custom_rss_urls = [value.strip() for value in self.custom_rss_urls]
+        return self
+
+    def to_input(self) -> BootstrapInput:
+        return BootstrapInput(
+            idempotency_key=self.idempotency_key,
+            workspace_name=self.workspace_name,
+            industry=self.industry,
+            knowledge_path=Path(self.knowledge_path) if self.knowledge_path is not None else None,
+            rss_catalog_keys=tuple(self.rss_catalog_keys),
+            custom_rss_urls=tuple(self.custom_rss_urls),
+        )
+
+
+class BootstrapResponse(BaseModel):
+    workspace_id: uuid.UUID
+    knowledge_source_id: uuid.UUID
+    profile_draft_id: uuid.UUID
+    rss_source_ids: list[uuid.UUID]
+    completed_stages: list[str]
+    indexed_count: int
+    unchanged_count: int
+    missing_count: int
+    unreadable_count: int
+    warnings: list[str]
+    ready: bool
+
+    @classmethod
+    def from_result(cls, result: BootstrapResult) -> Self:
+        return cls(
+            workspace_id=result.workspace_id,
+            knowledge_source_id=result.knowledge_source_id,
+            profile_draft_id=result.profile_draft_id,
+            rss_source_ids=list(result.rss_source_ids),
+            completed_stages=list(result.completed_stages),
+            indexed_count=result.indexed_count,
+            unchanged_count=result.unchanged_count,
+            missing_count=result.missing_count,
+            unreadable_count=result.unreadable_count,
+            warnings=list(result.warnings),
+            ready=result.ready,
+        )
+
+
 @router.get(
     "/catalog",
     operation_id="get_setup_catalog",
@@ -130,3 +211,29 @@ def get_setup_state(
 ) -> SetupStateResponse:
     state = load_state(session, api_version=request.app.version)
     return SetupStateResponse.from_state(state)
+
+
+@router.post(
+    "/bootstrap",
+    operation_id="bootstrap_setup",
+    response_model=BootstrapResponse,
+)
+def bootstrap_setup(
+    payload: BootstrapRequest,
+    request: Request,
+    session: Session = session_dependency,
+) -> BootstrapResponse:
+    settings = cast(Settings, request.app.state.settings)
+    try:
+        result = bootstrap_workspace(session, payload.to_input(), data_dir=settings.data_dir)
+    except BootstrapValidationError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail={"failed_stage": exc.stage, "message": str(exc)},
+        ) from exc
+    except BootstrapConflictError as exc:
+        raise HTTPException(
+            status_code=409,
+            detail={"failed_stage": exc.stage, "message": str(exc)},
+        ) from exc
+    return BootstrapResponse.from_result(result)

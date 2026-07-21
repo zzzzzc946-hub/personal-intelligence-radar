@@ -10,3 +10,4 @@ def test_openapi_has_stable_title_version_and_health_operation() -> None:
     assert schema["paths"]["/api/v1/health"]["get"]["operationId"] == "get_health"
     assert schema["paths"]["/api/v1/setup/catalog"]["get"]["operationId"] == "get_setup_catalog"
     assert schema["paths"]["/api/v1/setup/state"]["get"]["operationId"] == "get_setup_state"
+    assert schema["paths"]["/api/v1/setup/bootstrap"]["post"]["operationId"] == "bootstrap_setup"

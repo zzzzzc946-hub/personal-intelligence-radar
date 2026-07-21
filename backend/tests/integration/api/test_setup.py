@@ -61,3 +61,61 @@ def test_setup_api_requires_loopback_bind_and_client(tmp_path: Path) -> None:
 
     assert remote_response.status_code == 403
     assert exposed_response.status_code == 403
+
+
+def test_setup_api_bootstraps_and_rediscovers_workspace(tmp_path: Path) -> None:
+    app = _app(tmp_path)
+    request = {
+        "idempotency_key": "00000000-0000-4000-8000-000000000099",
+        "workspace_name": "我的情报雷达",
+        "industry": "内容科技",
+        "knowledge_path": None,
+        "rss_catalog_keys": ["world"],
+        "custom_rss_urls": [],
+    }
+
+    with TestClient(app, client=("127.0.0.1", 50000)) as client:
+        bootstrap_response = client.post("/api/v1/setup/bootstrap", json=request)
+        repeated_response = client.post("/api/v1/setup/bootstrap", json=request)
+        state_response = client.get("/api/v1/setup/state")
+        schema = client.get("/openapi.json").json()
+
+    assert bootstrap_response.status_code == 200
+    assert repeated_response.status_code == 200
+    result = bootstrap_response.json()
+    repeated = repeated_response.json()
+    assert result["workspace_id"] == repeated["workspace_id"]
+    assert result["knowledge_source_id"] == repeated["knowledge_source_id"]
+    assert result["profile_draft_id"] == repeated["profile_draft_id"]
+    assert result["rss_source_ids"] == repeated["rss_source_ids"]
+    assert result["indexed_count"] == 1
+    assert repeated["unchanged_count"] == 1
+    assert result["ready"] is True
+    state = state_response.json()
+    assert state["ready"] is True
+    assert state["workspaces"][0]["profile_draft_id"] == result["profile_draft_id"]
+    assert schema["paths"]["/api/v1/setup/bootstrap"]["post"]["operationId"] == "bootstrap_setup"
+
+
+def test_setup_api_rejects_extra_fields_and_identity_conflicts(tmp_path: Path) -> None:
+    app = _app(tmp_path)
+    request = {
+        "idempotency_key": "00000000-0000-4000-8000-000000000099",
+        "workspace_name": "我的情报雷达",
+        "rss_catalog_keys": ["world"],
+    }
+    with TestClient(app, client=("127.0.0.1", 50000)) as client:
+        extra_response = client.post(
+            "/api/v1/setup/bootstrap",
+            json={**request, "provider_api_key": "must-not-be-accepted"},
+        )
+        first_response = client.post("/api/v1/setup/bootstrap", json=request)
+        conflict_response = client.post(
+            "/api/v1/setup/bootstrap",
+            json={**request, "workspace_name": "另一个名字"},
+        )
+
+    assert extra_response.status_code == 422
+    assert first_response.status_code == 200
+    assert conflict_response.status_code == 409
+    assert conflict_response.json()["detail"]["failed_stage"] == "workspace"
