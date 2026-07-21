@@ -4,6 +4,8 @@ import socket
 import ssl
 import time
 from collections.abc import Callable, Mapping
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeoutError
 from dataclasses import dataclass
 from typing import Protocol
 from urllib.parse import urljoin, urlsplit, urlunsplit
@@ -16,7 +18,7 @@ class FreeFeedFetchError(RuntimeError):
 
 
 class Resolver(Protocol):
-    def resolve(self, host: str) -> tuple[str, ...]: ...
+    def resolve(self, host: str, timeout_seconds: float) -> tuple[str, ...]: ...
 
 
 @dataclass(frozen=True)
@@ -63,11 +65,17 @@ class _Deadline:
 
 
 class SystemResolver:
-    def resolve(self, host: str) -> tuple[str, ...]:
+    def resolve(self, host: str, timeout_seconds: float) -> tuple[str, ...]:
+        executor = ThreadPoolExecutor(max_workers=1)
         try:
-            values = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
+            future = executor.submit(socket.getaddrinfo, host, 443, type=socket.SOCK_STREAM)
+            values = future.result(timeout=timeout_seconds)
+        except FutureTimeoutError as exc:
+            raise FreeFeedFetchError("timeout") from exc
         except socket.gaierror as exc:
             raise FreeFeedFetchError("dns_error") from exc
+        finally:
+            executor.shutdown(wait=False, cancel_futures=True)
         addresses = tuple(dict.fromkeys(str(value[4][0]) for value in values))
         if not addresses:
             raise FreeFeedFetchError("dns_error")
@@ -173,6 +181,7 @@ class SafeFeedFetcher:
         timeout_seconds: float = 10.0,
         response_size_limit: int = 2_000_000,
         max_redirects: int = 3,
+        clock: Callable[[], float] = time.monotonic,
     ) -> None:
         if timeout_seconds <= 0 or response_size_limit <= 0 or max_redirects < 0:
             raise ValueError("free feed limits must be positive")
@@ -181,17 +190,16 @@ class SafeFeedFetcher:
         self._timeout_seconds = timeout_seconds
         self._response_size_limit = response_size_limit
         self._max_redirects = max_redirects
+        self._clock = clock
 
     def fetch(self, endpoint: str) -> bytes:
         url = self._normalize_url(endpoint)
-        deadline = time.monotonic() + self._timeout_seconds
+        deadline = self._clock() + self._timeout_seconds
         for redirect_count in range(self._max_redirects + 1):
-            remaining = deadline - time.monotonic()
-            if remaining <= 0:
-                raise FreeFeedFetchError("timeout")
-            address = self._resolve_public_address(url)
+            remaining = self._remaining(deadline)
+            address = self._resolve_public_address(url, remaining)
             try:
-                response = self._transport.get(url, address, remaining)
+                response = self._transport.get(url, address, self._remaining(deadline))
             except FreeFeedFetchError:
                 raise
             except (OSError, TimeoutError) as exc:
@@ -211,12 +219,12 @@ class SafeFeedFetcher:
             return response.content
         raise AssertionError("redirect loop exhausted")
 
-    def _resolve_public_address(self, url: str) -> str:
+    def _resolve_public_address(self, url: str, timeout_seconds: float) -> str:
         host = urlsplit(url).hostname
         if host is None:
             raise FreeFeedFetchError("invalid_url")
         addresses = []
-        for address in self._resolver.resolve(host):
+        for address in self._resolver.resolve(host, timeout_seconds):
             try:
                 parsed = ipaddress.ip_address(address)
             except ValueError as exc:
@@ -235,6 +243,12 @@ class SafeFeedFetcher:
         if not addresses:
             raise FreeFeedFetchError("dns_error")
         return addresses[0]
+
+    def _remaining(self, deadline: float) -> float:
+        remaining = deadline - self._clock()
+        if remaining <= 0:
+            raise FreeFeedFetchError("timeout")
+        return remaining
 
     @staticmethod
     def _normalize_url(value: str) -> str:

@@ -17,7 +17,8 @@ class _Resolver:
         self._answers = answers
         self.hosts: list[str] = []
 
-    def resolve(self, host: str) -> tuple[str, ...]:
+    def resolve(self, host: str, timeout_seconds: float) -> tuple[str, ...]:
+        assert timeout_seconds > 0
         self.hosts.append(host)
         return self._answers[host]
 
@@ -147,6 +148,19 @@ def test_fetcher_rejects_non_success_http_status() -> None:
     assert error.value.error_code == "http_503"
 
 
+def test_fetcher_enforces_total_deadline_across_dns_resolution() -> None:
+    clock = _Clock()
+    resolver = _SlowResolver(clock, elapsed=11)
+    transport = _Transport({})
+
+    with pytest.raises(FreeFeedFetchError) as error:
+        SafeFeedFetcher(resolver, transport, clock=clock).fetch("https://feeds.example/feed.xml")
+
+    assert error.value.error_code == "timeout"
+    assert resolver.timeouts == [10]
+    assert transport.calls == []
+
+
 def test_tls_transport_enforces_its_total_deadline_after_request_phase() -> None:
     clock = _Clock()
     transport = TlsBoundTransport(
@@ -212,6 +226,19 @@ class _Clock:
 
     def __call__(self) -> float:
         return self.value
+
+
+class _SlowResolver:
+    def __init__(self, clock: _Clock, elapsed: float) -> None:
+        self._clock = clock
+        self._elapsed = elapsed
+        self.timeouts: list[float] = []
+
+    def resolve(self, host: str, timeout_seconds: float) -> tuple[str, ...]:
+        assert host == "feeds.example"
+        self.timeouts.append(timeout_seconds)
+        self._clock.value += self._elapsed
+        return ("8.8.8.8",)
 
 
 class _SlowConnection:
