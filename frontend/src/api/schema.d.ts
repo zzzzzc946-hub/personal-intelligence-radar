@@ -412,6 +412,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trends/free-feeds/fetch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Fetch Free Feeds */
+        post: operations["fetch_free_feeds"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trends/free-feeds/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Free Feed Job */
+        get: operations["get_free_feed_job"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/trends/sources/{source_id}/fetch": {
         parameters: {
             query?: never;
@@ -806,6 +840,36 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** FreeFeedFetchRequest */
+        FreeFeedFetchRequest: {
+            /**
+             * Idempotency Key
+             * Format: uuid
+             */
+            idempotency_key: string;
+            /**
+             * Workspace Id
+             * Format: uuid
+             */
+            workspace_id: string;
+        };
+        /** FreeFeedFetchResponse */
+        FreeFeedFetchResponse: {
+            /** Error Code */
+            error_code?: string | null;
+            /**
+             * Operation Id
+             * Format: uuid
+             */
+            operation_id: string;
+            /** Sources */
+            sources?: components["schemas"]["FreeFeedSourceResult"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "succeeded" | "partially_succeeded" | "failed" | "pending";
+        };
         /** FreeFeedResponse */
         FreeFeedResponse: {
             /** Category */
@@ -820,6 +884,38 @@ export interface components {
             name: string;
             /** Url */
             url: string;
+        };
+        /** FreeFeedSourceResult */
+        FreeFeedSourceResult: {
+            /**
+             * Duplicate Count
+             * @default 0
+             */
+            duplicate_count: number;
+            /** Error Code */
+            error_code?: string | null;
+            /**
+             * Inserted Count
+             * @default 0
+             */
+            inserted_count: number;
+            /** Name */
+            name: string;
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "succeeded" | "failed";
+            /**
+             * Warning Count
+             * @default 0
+             */
+            warning_count: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -2159,6 +2255,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SetupStateResponse"];
+                };
+            };
+        };
+    };
+    fetch_free_feeds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FreeFeedFetchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FreeFeedFetchResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_free_feed_job: {
+        parameters: {
+            query: {
+                workspace_id: string;
+            };
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FreeFeedFetchResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

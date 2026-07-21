@@ -75,6 +75,7 @@ it("auto-selects the single ready workspace", async () => {
   await waitFor(() => expect(readSettings().workspaceId).toBe(ids.workspace));
   expect(readSettings().profileDraftId).toBe(ids.profile);
   expect(readSettings().knowledgeSourceId).toBe(ids.knowledge);
+  expect(readSettings().rssSourceIds).toEqual(["00000000-0000-4000-8000-000000000031"]);
 });
 
 it("supplements source identities from refreshed discovery", async () => {
@@ -93,15 +94,34 @@ it("supplements source identities from refreshed discovery", async () => {
 });
 
 it("asks the user to choose when multiple workspaces exist", async () => {
+  const second = workspace(ids.secondWorkspace, "品牌观察", ids.secondProfile);
+  second.rss_sources = [];
   mockSetupState(state([
     workspace(),
-    workspace(ids.secondWorkspace, "品牌观察", ids.secondProfile),
+    second,
   ]));
   renderWorkbench(<SetupGate><div>工作台</div></SetupGate>);
   expect(await screen.findByRole("heading", { name: "选择工作空间" })).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: /品牌观察/ }));
   expect(await screen.findByText("工作台")).toBeVisible();
   expect(readSettings().workspaceId).toBe(ids.secondWorkspace);
+  expect(readSettings().rssSourceIds).toEqual([]);
+});
+
+it("refreshes persisted multi-workspace RSS source availability", async () => {
+  const selected = workspace(ids.secondWorkspace, "品牌观察", ids.secondProfile);
+  selected.rss_sources = [];
+  localStorage.setItem(WORKBENCH_SETTINGS_KEY, JSON.stringify({
+    workspaceId: ids.secondWorkspace,
+    profileDraftId: ids.secondProfile,
+    knowledgeSourceId: ids.knowledge,
+  }));
+  mockSetupState(state([workspace(), selected]));
+
+  renderWorkbench(<SetupGate><div>工作台</div></SetupGate>);
+
+  expect(await screen.findByText("工作台")).toBeVisible();
+  await waitFor(() => expect(readSettings().rssSourceIds).toEqual([]));
 });
 
 it("opens a partial workspace from the chooser instead of mixing both surfaces", async () => {

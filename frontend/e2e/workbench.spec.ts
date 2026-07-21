@@ -126,6 +126,10 @@ test("opens filtered command-center intelligence in the complete analysis route"
   await expect(page.getByRole("group", { name: "当前响应统计" })).toContainText(`高相关${header.highRelevance}`);
   await expect(page.getByRole("group", { name: "当前响应统计" })).toContainText(`待跟踪${header.pendingTracking}`);
   await expect(page.getByText("本地服务", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "抓取免费来源" }).click();
+  await expect(page.getByRole("region", { name: "免费来源抓取结果" })).toContainText("BBC World");
+  await expect(page.getByRole("region", { name: "免费来源抓取结果" })).toContainText("TechCrunch");
+  await expectNoHorizontalOverflow(page);
   await expect(page.locator(".app-shell")).toHaveAttribute("data-theme", "light");
   await expect(page.getByRole("complementary", { name: "实时脉冲" }).getByRole("listitem")).toHaveCount(8);
   const advancedToggle = page.getByRole("button", { name: "高级筛选" });

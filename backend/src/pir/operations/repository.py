@@ -1,7 +1,7 @@
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from typing import Any, cast
+from typing import Any, Literal, cast
 
 from sqlalchemy import and_, case, or_, select, update
 from sqlalchemy.engine import CursorResult
@@ -34,7 +34,6 @@ class JobRepository:
     def claim_next(self, session: Session, owner: str, now: datetime) -> JobLease | None:
         if not owner:
             raise ValueError("owner must not be empty")
-        lease_expires_at = now + self._lease_duration
         candidate = (
             select(JobModel.id)
             .where(
@@ -59,6 +58,41 @@ class JobRepository:
             .limit(1)
             .scalar_subquery()
         )
+        return self._claim_candidate(session, candidate, owner, now)
+
+    def claim(
+        self, session: Session, job_id: uuid.UUID, owner: str, now: datetime
+    ) -> JobLease | None:
+        if not owner:
+            raise ValueError("owner must not be empty")
+        candidate = (
+            select(JobModel.id)
+            .where(
+                JobModel.id == job_id,
+                or_(
+                    and_(
+                        JobModel.status == JobStatus.PENDING.value,
+                        or_(JobModel.scheduled_for.is_(None), JobModel.scheduled_for <= now),
+                    ),
+                    and_(
+                        JobModel.status == JobStatus.RUNNING.value,
+                        JobModel.lease_expires_at.is_not(None),
+                        JobModel.lease_expires_at <= now,
+                    ),
+                ),
+            )
+            .scalar_subquery()
+        )
+        return self._claim_candidate(session, candidate, owner, now)
+
+    def _claim_candidate(
+        self,
+        session: Session,
+        candidate: object,
+        owner: str,
+        now: datetime,
+    ) -> JobLease | None:
+        lease_expires_at = now + self._lease_duration
         claimed = session.execute(
             update(JobModel)
             .where(JobModel.id == candidate)
@@ -120,11 +154,19 @@ class JobRepository:
         session.commit()
         return renewed.rowcount == 1
 
-    def complete(self, session: Session, lease: JobLease, summary: dict[str, Any]) -> None:
+    def complete(
+        self,
+        session: Session,
+        lease: JobLease,
+        summary: dict[str, Any],
+        terminal_status: Literal["succeeded", "partially_succeeded"] = "succeeded",
+    ) -> None:
+        if terminal_status not in {"succeeded", "partially_succeeded"}:
+            raise ValueError("terminal_status must be succeeded or partially_succeeded")
         self._finish_job(
             session,
             lease,
-            status=JobStatus.SUCCEEDED.value,
+            status=terminal_status,
             outcome="succeeded",
             summary=summary,
         )
@@ -135,6 +177,7 @@ class JobRepository:
         lease: JobLease,
         error_code: str,
         message: str,
+        summary: dict[str, Any] | None = None,
     ) -> None:
         self._finish_job(
             session,
@@ -143,6 +186,7 @@ class JobRepository:
             outcome="failed",
             error_code=error_code,
             message=message,
+            summary=summary,
         )
 
     def retry(
@@ -154,6 +198,7 @@ class JobRepository:
         reason: str,
         next_attempt_at: datetime,
         message: str | None = None,
+        summary: dict[str, Any] | None = None,
     ) -> None:
         result = cast(
             CursorResult[Any],
@@ -166,6 +211,7 @@ class JobRepository:
                     lease_owner=None,
                     lease_expires_at=None,
                     error_code=error_code,
+                    result_summary=summary or {},
                     updated_at=next_attempt_at,
                 )
             ),

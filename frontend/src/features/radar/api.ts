@@ -6,6 +6,7 @@ import type { WorkbenchSettings } from "../settings/settings";
 import { hasRadarSettings } from "../settings/settings";
 
 export type RadarItem = components["schemas"]["RadarItemResponse"];
+export type FreeFeedFetchResult = components["schemas"]["FreeFeedFetchResponse"];
 export type EntityKind = RadarItem["entity_kind"];
 export type EntityIdentity = Pick<RadarItem, "entity_kind" | "entity_id">;
 export type EntityDetailData = {
@@ -40,6 +41,25 @@ export function useRadar(settings: WorkbenchSettings) {
       });
       if (error || !data) throw new Error("无法加载今日雷达");
       return data;
+    },
+  });
+}
+
+export function useFreeFeedFetch(settings: WorkbenchSettings) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      if (!settings.workspaceId) throw new Error("尚未配置 Workspace");
+      const { data, error } = await apiClient.POST("/api/v1/trends/free-feeds/fetch", {
+        body: { workspace_id: settings.workspaceId, idempotency_key: crypto.randomUUID() },
+      });
+      if (error || !data) throw new Error("免费来源抓取失败");
+      return data;
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: ["radar", settings.workspaceId, settings.profileDraftId],
+      });
     },
   });
 }

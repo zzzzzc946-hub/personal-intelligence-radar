@@ -1,6 +1,8 @@
+import { RefreshCw } from "lucide-react";
+
 import { PageHeader } from "../../components/PageHeader";
 import { StatusBadge } from "../../components/StatusBadge";
-import type { RadarItem } from "./api";
+import type { FreeFeedFetchResult, RadarItem } from "./api";
 import { summarizeRadarResponse } from "./presentation";
 
 function localDateKey(value: Date) {
@@ -18,10 +20,15 @@ function formatLocalDate(value: Date) {
   }).format(value);
 }
 
-export function RadarHeader({ items, status, now = new Date() }: {
+export function RadarHeader({ items, status, now = new Date(), onFetch, fetching = false, freeFeedAvailable = true, fetchResult, fetchError = false }: {
   items: readonly RadarItem[];
   status: "running" | "failure" | "success" | "unavailable";
   now?: Date;
+  onFetch?: () => void;
+  fetching?: boolean;
+  freeFeedAvailable?: boolean;
+  fetchResult?: FreeFeedFetchResult;
+  fetchError?: boolean;
 }) {
   const summary = summarizeRadarResponse(items, now);
 
@@ -33,5 +40,14 @@ export function RadarHeader({ items, status, now = new Date() }: {
       <div><dt>待跟踪</dt><dd>{summary.pendingTracking}</dd></div>
     </dl>
     <span className="radar-local-status"><span>本地服务</span><StatusBadge status={status} /></span>
+    {onFetch ? <button className="radar-free-feed-button" type="button" onClick={onFetch} disabled={fetching || !freeFeedAvailable}>
+      <RefreshCw aria-hidden="true" size={16} />{fetching ? "正在抓取" : "抓取免费来源"}
+    </button> : null}
+    {!freeFeedAvailable ? <span className="radar-free-feed-error" role="status">当前工作空间没有启用的 RSS 来源</span> : null}
+    {fetchResult ? <section className="radar-free-feed-results" aria-live="polite" aria-label="免费来源抓取结果">
+      <strong>{fetchResult.status === "partially_succeeded" ? "部分完成" : fetchResult.status === "succeeded" ? "抓取完成" : "抓取失败"}</strong>
+      <ul>{fetchResult.sources?.map((source) => <li key={source.source_id}><span>{source.name}</span><StatusBadge status={source.status === "succeeded" ? "success" : "failure"} /></li>)}</ul>
+    </section> : null}
+    {fetchError ? <span className="radar-free-feed-error" role="alert">免费来源抓取失败</span> : null}
   </div>} />;
 }

@@ -1,7 +1,7 @@
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 from sqlalchemy.orm import Session
 
@@ -23,6 +23,11 @@ SessionFactory = Callable[[], Session]
 @dataclass(frozen=True)
 class JobExecutionResult:
     summary: dict[str, Any]
+    terminal_status: Literal["succeeded", "partially_succeeded"] = "succeeded"
+
+    def __post_init__(self) -> None:
+        if self.terminal_status not in {"succeeded", "partially_succeeded"}:
+            raise ValueError("terminal_status must be succeeded or partially_succeeded")
 
 
 class JobExecutionError(RuntimeError):
@@ -33,12 +38,14 @@ class JobExecutionError(RuntimeError):
         *,
         status_code: int | None = None,
         retry_after_seconds: float | None = None,
+        summary: dict[str, Any] | None = None,
     ) -> None:
         super().__init__(message)
         self.error_code = error_code
         self.message = message
         self.status_code = status_code
         self.retry_after_seconds = retry_after_seconds
+        self.summary = summary
 
 
 @dataclass(frozen=True)
