@@ -44,6 +44,7 @@ it("submits the four-step setup and saves generated identities", async () => {
   await userEvent.type(screen.getByLabelText("工作空间名称"), "我的内容雷达");
   await userEvent.type(screen.getByLabelText("关注领域（可选）"), "内容科技");
   await userEvent.click(screen.getByRole("button", { name: "下一步：知识" }));
+  expect(screen.getByRole("heading", { name: "连接你的知识" })).toHaveFocus();
   await userEvent.type(screen.getByLabelText("Markdown 文件或目录（可选）"), "/Users/me/notes");
   await userEvent.click(screen.getByRole("button", { name: "下一步：免费来源" }));
   await userEvent.click(await screen.findByRole("checkbox", { name: /BBC World/ }));
@@ -134,4 +135,25 @@ it("reuses the setup identity after an interrupted browser session", async () =>
   await userEvent.click(screen.getByRole("button", { name: "创建并进入雷达" }));
   await waitFor(() => expect(keys).toHaveLength(2));
   expect(keys[1]).toBe(keys[0]);
+});
+
+it("replaces a malformed retained setup identity", async () => {
+  localStorage.setItem("pir.setup.idempotency-key.v1", "not-a-uuid");
+  let submittedKey = "";
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+    const request = input as Request;
+    if (request.method === "GET") return new Response(JSON.stringify(catalog), { status: 200, headers: { "content-type": "application/json" } });
+    const body = await request.clone().json() as { idempotency_key: string };
+    submittedKey = body.idempotency_key;
+    return new Response(JSON.stringify(result), { status: 200, headers: { "content-type": "application/json" } });
+  });
+  renderWorkbench(<OnboardingPage />);
+  await userEvent.click(screen.getByRole("button", { name: "下一步：知识" }));
+  await userEvent.click(screen.getByRole("button", { name: "下一步：免费来源" }));
+  await userEvent.click(await screen.findByRole("checkbox", { name: /BBC World/ }));
+  await userEvent.click(screen.getByRole("button", { name: "下一步：确认" }));
+  await userEvent.click(screen.getByRole("button", { name: "创建并进入雷达" }));
+  await waitFor(() => expect(submittedKey).not.toBe(""));
+  expect(submittedKey).toMatch(/^[0-9a-f-]{36}$/i);
+  expect(submittedKey).not.toBe("not-a-uuid");
 });

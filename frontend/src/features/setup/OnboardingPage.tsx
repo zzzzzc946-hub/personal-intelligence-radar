@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookOpen, Check, Database, Radio, RotateCcw } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useSettings } from "../settings/SettingsContext";
+import { UUID_PATTERN } from "../settings/settings";
 import { bootstrapSetup, getSetupCatalog } from "./api";
 import type { BootstrapRequest, SetupWorkspace } from "./api";
 
@@ -26,7 +27,7 @@ function initialStep(workspace: SetupWorkspace | undefined): Step {
 
 function setupIdentity() {
   const saved = localStorage.getItem(SETUP_DRAFT_KEY);
-  if (saved) return saved;
+  if (saved && UUID_PATTERN.test(saved)) return saved;
   const created = crypto.randomUUID();
   localStorage.setItem(SETUP_DRAFT_KEY, created);
   return created;
@@ -57,6 +58,8 @@ export function OnboardingPage({ partialWorkspace }: { partialWorkspace?: SetupW
   const [knowledgePath, setKnowledgePath] = useState("");
   const [selectedFeeds, setSelectedFeeds] = useState<string[]>([]);
   const [customRss, setCustomRss] = useState("");
+  const stageHeading = useRef<HTMLHeadingElement>(null);
+  const firstRender = useRef(true);
   const catalog = useQuery({ queryKey: ["setup", "catalog"], queryFn: getSetupCatalog });
   const mutation = useMutation({
     mutationFn: bootstrapSetup,
@@ -75,6 +78,14 @@ export function OnboardingPage({ partialWorkspace }: { partialWorkspace?: SetupW
     rss_catalog_keys: selectedFeeds,
     custom_rss_urls: customRss.split(/\r?\n/).map((value) => value.trim()).filter(Boolean),
   };
+
+  useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    stageHeading.current?.focus();
+  }, [step]);
 
   if (mutation.isSuccess) {
     return (
@@ -109,7 +120,7 @@ export function OnboardingPage({ partialWorkspace }: { partialWorkspace?: SetupW
         {step === "workspace" && (
           <div className="setup-stage-copy">
             <Database aria-hidden="true" size={22} />
-            <div><p className="eyebrow">STEP 1</p><h2>定义工作空间</h2><p>名称会出现在工作台顶部，可稍后切换其他空间。</p></div>
+            <div><p className="eyebrow">STEP 1</p><h2 ref={stageHeading} tabIndex={-1}>定义工作空间</h2><p>名称会出现在工作台顶部，可稍后切换其他空间。</p></div>
             <label>工作空间名称<input value={workspaceName} onChange={(event) => setWorkspaceName(event.target.value)} maxLength={200} autoFocus /></label>
             <label>关注领域（可选）<input value={industry} onChange={(event) => setIndustry(event.target.value)} maxLength={200} placeholder="例如：内容科技、消费品牌" /></label>
           </div>
@@ -117,7 +128,7 @@ export function OnboardingPage({ partialWorkspace }: { partialWorkspace?: SetupW
         {step === "knowledge" && (
           <div className="setup-stage-copy">
             <BookOpen aria-hidden="true" size={22} />
-            <div><p className="eyebrow">STEP 2</p><h2>连接你的知识</h2><p>留空会创建一份本地档案；已有 Markdown 始终只读。</p></div>
+            <div><p className="eyebrow">STEP 2</p><h2 ref={stageHeading} tabIndex={-1}>连接你的知识</h2><p>留空会创建一份本地档案；已有 Markdown 始终只读。</p></div>
             <label>Markdown 文件或目录（可选）<input value={knowledgePath} onChange={(event) => setKnowledgePath(event.target.value)} placeholder="/Users/you/Documents/notes" /></label>
             <p className="setup-note">PIR 不会移动、重命名或修改你的 Markdown 文件。</p>
           </div>
@@ -125,7 +136,7 @@ export function OnboardingPage({ partialWorkspace }: { partialWorkspace?: SetupW
         {step === "feeds" && (
           <div className="setup-stage-copy">
             <Radio aria-hidden="true" size={22} />
-            <div><p className="eyebrow">STEP 3</p><h2>选择免费来源</h2><p>这里只登记来源，不会在配置过程中联网抓取。</p></div>
+            <div><p className="eyebrow">STEP 3</p><h2 ref={stageHeading} tabIndex={-1}>选择免费来源</h2><p>这里只登记来源，不会在配置过程中联网抓取。</p></div>
             {catalog.isPending && <p>正在读取来源目录</p>}
             {catalog.isError && <p role="alert">免费来源目录暂时不可用，你仍可添加自定义 RSS。</p>}
             <div className="feed-list">
@@ -142,7 +153,7 @@ export function OnboardingPage({ partialWorkspace }: { partialWorkspace?: SetupW
         {step === "confirm" && (
           <div className="setup-stage-copy">
             <Check aria-hidden="true" size={22} />
-            <div><p className="eyebrow">STEP 4</p><h2>确认你的本地雷达</h2><p>创建过程不会调用付费 Provider，也不会产生外部费用。</p></div>
+            <div><p className="eyebrow">STEP 4</p><h2 ref={stageHeading} tabIndex={-1}>确认你的本地雷达</h2><p>创建过程不会调用付费 Provider，也不会产生外部费用。</p></div>
             <dl className="setup-summary">
               <div><dt>工作空间</dt><dd>{workspaceName.trim()}</dd></div>
               <div><dt>关注领域</dt><dd>{industry.trim() || "未设置"}</dd></div>

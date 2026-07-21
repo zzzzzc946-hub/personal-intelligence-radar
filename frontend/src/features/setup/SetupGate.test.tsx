@@ -4,6 +4,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 
 import { renderWorkbench } from "../../test/render";
 import { readSettings, WORKBENCH_SETTINGS_KEY } from "../settings/settings";
+import type { SetupWorkspace } from "./api";
 import { SetupGate } from "./SetupGate";
 
 const ids = {
@@ -18,7 +19,7 @@ function workspace(
   id = ids.workspace,
   name = "内容科技雷达",
   profileDraftId: string | null = ids.profile,
-) {
+): SetupWorkspace {
   return {
     id,
     name,
@@ -76,6 +77,21 @@ it("auto-selects the single ready workspace", async () => {
   expect(readSettings().knowledgeSourceId).toBe(ids.knowledge);
 });
 
+it("supplements source identities from refreshed discovery", async () => {
+  const ready = workspace();
+  const platformId = "00000000-0000-4000-8000-000000000041";
+  ready.platform_sources = [{ id: platformId, kind: "fixture", name: "tiktok", enabled: true }];
+  localStorage.setItem(WORKBENCH_SETTINGS_KEY, JSON.stringify({
+    workspaceId: ids.workspace,
+    profileDraftId: ids.profile,
+    knowledgeSourceId: ids.knowledge,
+  }));
+  mockSetupState(state([ready]));
+  renderWorkbench(<SetupGate><div>工作台</div></SetupGate>);
+  expect(await screen.findByText("工作台")).toBeVisible();
+  await waitFor(() => expect(readSettings().platformSourceId).toBe(platformId));
+});
+
 it("asks the user to choose when multiple workspaces exist", async () => {
   mockSetupState(state([
     workspace(),
@@ -86,6 +102,18 @@ it("asks the user to choose when multiple workspaces exist", async () => {
   await userEvent.click(screen.getByRole("button", { name: /品牌观察/ }));
   expect(await screen.findByText("工作台")).toBeVisible();
   expect(readSettings().workspaceId).toBe(ids.secondWorkspace);
+});
+
+it("opens a partial workspace from the chooser instead of mixing both surfaces", async () => {
+  mockSetupState(state([
+    workspace(),
+    workspace(ids.secondWorkspace, "待继续空间", null),
+  ]));
+  renderWorkbench(<SetupGate><div>工作台</div></SetupGate>);
+  expect(await screen.findByRole("heading", { name: "选择工作空间" })).toBeVisible();
+  expect(screen.queryByRole("heading", { name: "继续配置待继续空间" })).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: /待继续空间/ }));
+  expect(screen.getByRole("heading", { name: "继续配置待继续空间" })).toBeVisible();
 });
 
 it("resumes onboarding for a partial workspace", async () => {

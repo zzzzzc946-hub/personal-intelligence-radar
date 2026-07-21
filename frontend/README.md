@@ -17,7 +17,16 @@ pnpm dev
 
 浏览器访问 `http://127.0.0.1:5173`。API 请求固定使用相对路径 `/api/v1`，由 Vite 代理到本地 FastAPI。
 
-Settings 仅将 `workspace_id`、`profile_draft_id` 及可选的 knowledge/platform source ID 保存在当前浏览器的 `localStorage` 中。不要填写真实凭证或 secrets。
+首次打开由 SetupGate 自动发现本地 Workspace。无配置时显示四步向导，成功后自动将
+`workspace_id`、`profile_draft_id` 及可用的 knowledge/platform source ID 保存在当前
+浏览器的 `localStorage` 中。Settings 只在“高级信息”中只读展示这些 ID，不接收凭证。
+
+推荐从仓库根目录统一启动：
+
+```bash
+python3 scripts/pir.py setup
+python3 scripts/pir.py dev
+```
 
 ## 验证
 

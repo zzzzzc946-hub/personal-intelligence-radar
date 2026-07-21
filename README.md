@@ -6,11 +6,13 @@ Personal Intelligence Radar 是一个本地优先、来源可追溯、成本可�
 
 ## 当前阶段
 
-项目处于 `Phase 0: 开源发布准备`。工作流 `01` 至 `08` 的工程基线已经合并：
+项目处于 `Phase 0: 开源发布准备`。工作流 `01` 至 `08` 的工程基线已经合并，
+工作流 `09` 已完成首次启动验收：
 包括知识库、公共趋势、受控内容平台、Provider 治理、持久任务、情报归一化与评分，
 以及生成 OpenAPI 客户端的本地 Web 工作台。无付费调用的本地 SQLite/Web 闭环已经
 验收；当前仍不宣称真实 Provider 已验收。下一步是公开仓库准备和显式 Provider 实机
-验证。
+验证。新用户现在可以通过四步向导自动创建或发现 Workspace、只读知识源、confirmed
+Profile 与免费 RSS 配置，不再需要手填 UUID。
 
 本地工作台的首页提供卡片式的“今日情报” command center、最近八条实时脉冲和按用途
 筛选；完整时间线仅呈现当前 Radar API 返回范围。详情抽屉与完整分析页会在可验证的
@@ -48,38 +50,38 @@ Personal Intelligence Radar 是一个本地优先、来源可追溯、成本可�
 - Packaging: Docker Compose 和 Windows 本地启动脚本
 - Future option: Tauri desktop shell
 
-## Backend 开发
+## 快速开始
 
-准备 Python、依赖和本地环境配置：
+需要 Python 3.12、`uv`、Node.js 与 `pnpm 11.9.0`。在项目根目录运行：
 
 ```bash
-uv python install 3.12
-uv sync --all-groups
-cp .env.example .env
-uv run alembic upgrade head
+python3 scripts/pir.py setup
+python3 scripts/pir.py dev
 ```
 
-启动本地 API：
+浏览器访问：
+
+- 工作台：`http://127.0.0.1:5173`
+- API 文档：`http://127.0.0.1:8765/docs`
+
+首次打开会进入本地四步向导。Bootstrap 只创建本地数据与来源配置，不抓取 RSS，
+不请求 TikHub/QVeris，也不会产生外部费用。已有 Markdown 文件或目录始终只读。
+
+运行核心验证：
+
+```bash
+python3 scripts/pir.py verify
+```
+
+按 `Ctrl+C` 同时停止 API 与前端。高级后端开发仍可单独运行：
 
 ```bash
 uv run uvicorn pir.main:app --app-dir backend/src --host 127.0.0.1 --port 8765
 ```
 
-健康检查：
-
-```bash
-curl --fail http://127.0.0.1:8765/api/v1/health
-```
-
-运行测试：
-
-```bash
-uv run pytest backend/tests -q
-```
-
 ## Frontend 开发与验证
 
-本地工作台在 `frontend/` 目录中运行：
+本地工作台也可在 `frontend/` 目录中单独验证：
 
 ```bash
 pnpm --dir frontend test -- --run
