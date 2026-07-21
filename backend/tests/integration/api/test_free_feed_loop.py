@@ -9,12 +9,17 @@ import pir.main as main_module
 from pir.core.settings import Settings
 from pir.db import Base, build_engine, build_session_factory
 from pir.db.models import JobModel, WorkspaceModel
+from pir.operations.models import JobAttemptModel
 from pir.trends.free_feed import FreeFeedFetchError
 from pir.trends.models import TrendSourceModel
 
 
 class _Fetcher:
+    def __init__(self) -> None:
+        self.calls = 0
+
     def fetch(self, endpoint: str) -> bytes:
+        self.calls += 1
         if endpoint == "https://failed.test/feed":
             raise FreeFeedFetchError("timeout")
         return (
@@ -239,7 +244,7 @@ def test_free_feed_fetch_recovers_a_pending_idempotent_job(tmp_path: Path) -> No
     assert response.json()["status"] == "succeeded"
 
 
-def test_free_feed_fetch_returns_expired_running_idempotent_job_without_refetching(
+def test_free_feed_fetch_recovers_expired_running_idempotent_job_with_fencing(
     tmp_path: Path,
 ) -> None:
     database_url = f"sqlite:///{tmp_path / 'running-idempotency.db'}"
@@ -261,15 +266,106 @@ def test_free_feed_fetch_returns_expired_running_idempotent_job_without_refetchi
                 config_json={"endpoint": "https://ok.test/feed"},
             )
         )
-        session.add(
-            JobModel(
-                workspace_id=workspace_id,
-                job_type="free_feed.fetch",
-                idempotency_key=key,
-                status="running",
-                lease_expires_at=datetime(2000, 1, 1),
+        job = JobModel(
+            workspace_id=workspace_id,
+            job_type="free_feed.fetch",
+            idempotency_key=key,
+            status="running",
+            attempt_count=1,
+            lease_owner="crashed-worker",
+            lease_expires_at=datetime(2000, 1, 1),
+        )
+        session.add(job)
+        session.flush()
+        session.add(JobAttemptModel(job_id=job.id, attempt_number=1, outcome="running"))
+        session.commit()
+
+    app = main_module.create_app(Settings(database_url=database_url, _env_file=None))
+    fetcher = _Fetcher()
+    app.state.free_feed_fetcher = fetcher
+    with TestClient(app, client=("127.0.0.1", 50000)) as client:
+        response = client.post(
+            "/api/v1/trends/free-feeds/fetch",
+            json={"workspace_id": str(workspace_id), "idempotency_key": str(idempotency_key)},
+        )
+
+    assert response.json()["status"] == "succeeded"
+    assert fetcher.calls == 1
+    with sessions() as session:
+        recovered = session.get(JobModel, job.id)
+        attempts = list(
+            session.scalars(
+                select(JobAttemptModel)
+                .where(JobAttemptModel.job_id == job.id)
+                .order_by(JobAttemptModel.attempt_number)
             )
         )
+    assert recovered is not None
+    assert recovered.attempt_count == 2
+    assert [(attempt.attempt_number, attempt.outcome) for attempt in attempts] == [
+        (1, "retryable"),
+        (2, "succeeded"),
+    ]
+    assert attempts[0].error_code == "lease_expired"
+
+
+def test_free_feed_fetch_returns_active_running_idempotent_job_without_refetching(
+    tmp_path: Path,
+) -> None:
+    database_url = f"sqlite:///{tmp_path / 'active-running-idempotency.db'}"
+    engine = build_engine(database_url)
+    Base.metadata.create_all(engine)
+    sessions = build_session_factory(engine)
+    workspace_id = uuid.uuid4()
+    idempotency_key = uuid.uuid4()
+    key = f"free_feed.fetch:{workspace_id}:{idempotency_key}"
+    with sessions() as session:
+        session.add(WorkspaceModel(id=workspace_id, name="Active workspace"))
+        session.flush()
+        job = JobModel(
+            workspace_id=workspace_id,
+            job_type="free_feed.fetch",
+            idempotency_key=key,
+            status="running",
+            lease_expires_at=datetime(2099, 1, 1),
+        )
+        session.add(job)
+        session.commit()
+
+    app = main_module.create_app(Settings(database_url=database_url, _env_file=None))
+    fetcher = _NoFetch()
+    app.state.free_feed_fetcher = fetcher
+    with TestClient(app, client=("127.0.0.1", 50000)) as client:
+        response = client.post(
+            "/api/v1/trends/free-feeds/fetch",
+            json={"workspace_id": str(workspace_id), "idempotency_key": str(idempotency_key)},
+        )
+
+    assert response.json()["status"] == "pending"
+    assert fetcher.calls == 0
+
+
+def test_free_feed_fetch_returns_future_pending_idempotent_job_without_refetching(
+    tmp_path: Path,
+) -> None:
+    database_url = f"sqlite:///{tmp_path / 'future-pending-idempotency.db'}"
+    engine = build_engine(database_url)
+    Base.metadata.create_all(engine)
+    sessions = build_session_factory(engine)
+    workspace_id = uuid.uuid4()
+    idempotency_key = uuid.uuid4()
+    key = f"free_feed.fetch:{workspace_id}:{idempotency_key}"
+    with sessions() as session:
+        session.add(WorkspaceModel(id=workspace_id, name="Future workspace"))
+        session.flush()
+        job = JobModel(
+            workspace_id=workspace_id,
+            job_type="free_feed.fetch",
+            idempotency_key=key,
+            status="pending",
+            scheduled_for=datetime(2099, 1, 1),
+        )
+        session.add(job)
         session.commit()
 
     app = main_module.create_app(Settings(database_url=database_url, _env_file=None))

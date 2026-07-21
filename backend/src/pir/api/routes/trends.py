@@ -151,8 +151,18 @@ def fetch_free_feeds(
     require_loopback_free_feeds(request)
     key = f"free_feed.fetch:{payload.workspace_id}:{payload.idempotency_key}"
     job = session.scalar(select(JobModel).where(JobModel.idempotency_key == key))
-    if job is not None and job.status != "pending":
-        return _free_feed_response(job)
+    if job is not None:
+        if job.status in {"succeeded", "partially_succeeded", "failed"}:
+            return _free_feed_response(job)
+        now = datetime.now(UTC)
+        if job.status == "running" and (
+            job.lease_expires_at is None or _as_utc(job.lease_expires_at) > now
+        ):
+            return _free_feed_response(job)
+        if job.status == "pending" and (
+            job.scheduled_for is not None and _as_utc(job.scheduled_for) > now
+        ):
+            return _free_feed_response(job)
     sources = list(
         session.scalars(
             select(TrendSourceModel).where(
