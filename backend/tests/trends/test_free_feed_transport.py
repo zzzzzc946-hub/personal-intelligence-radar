@@ -2,7 +2,7 @@ from dataclasses import dataclass
 
 import pytest
 
-from pir.trends.free_feed import FreeFeedFetchError, SafeFeedFetcher
+from pir.trends.free_feed import FreeFeedFetchError, SafeFeedFetcher, TlsBoundTransport
 
 
 @dataclass(frozen=True)
@@ -109,3 +109,96 @@ def test_fetcher_rejects_oversized_response_before_parsing() -> None:
         SafeFeedFetcher(resolver, transport, response_size_limit=10).fetch(
             "https://feeds.example/feed.xml"
         )
+
+
+def test_tls_transport_enforces_its_total_deadline_after_request_phase() -> None:
+    clock = _Clock()
+    transport = TlsBoundTransport(
+        clock=clock,
+        connection_factory=lambda _host, _address, _deadline: _SlowConnection(
+            clock, after_request=11
+        ),
+    )
+
+    with pytest.raises(FreeFeedFetchError) as error:
+        transport.get("https://feeds.example/feed.xml", "8.8.8.8", timeout_seconds=10)
+
+    assert error.value.error_code == "timeout"
+
+
+def test_tls_transport_enforces_its_total_deadline_after_each_body_read() -> None:
+    clock = _Clock()
+    transport = TlsBoundTransport(
+        clock=clock,
+        connection_factory=lambda _host, _address, _deadline: _SlowConnection(clock, after_read=11),
+    )
+
+    with pytest.raises(FreeFeedFetchError) as error:
+        transport.get("https://feeds.example/feed.xml", "8.8.8.8", timeout_seconds=10)
+
+    assert error.value.error_code == "timeout"
+
+
+def test_fetcher_preserves_brackets_for_a_global_ipv6_literal() -> None:
+    transport = _Transport(
+        {
+            ("https://[2001:4860:4860::8888]/feed.xml", "2001:4860:4860::8888"): _Response(
+                200, {}, b"<feed/>"
+            )
+        }
+    )
+
+    assert (
+        SafeFeedFetcher(
+            _Resolver({"2001:4860:4860::8888": ("2001:4860:4860::8888",)}), transport
+        ).fetch("https://[2001:4860:4860::8888]/feed.xml")
+        == b"<feed/>"
+    )
+    assert transport.calls == [("https://[2001:4860:4860::8888]/feed.xml", "2001:4860:4860::8888")]
+
+
+class _Clock:
+    def __init__(self) -> None:
+        self.value = 0.0
+
+    def __call__(self) -> float:
+        return self.value
+
+
+class _SlowConnection:
+    def __init__(self, clock: _Clock, *, after_request: float = 0, after_read: float = 0) -> None:
+        self._clock = clock
+        self._after_request = after_request
+        self._after_read = after_read
+        self._response = _SlowResponse(clock, after_read)
+
+    def request(self, *_: object, **__: object) -> None:
+        self._clock.value += self._after_request
+
+    def getresponse(self) -> "_SlowResponse":
+        return self._response
+
+    def close(self) -> None:
+        pass
+
+
+class _SlowResponse:
+    status = 200
+
+    def __init__(self, clock: _Clock, after_read: float) -> None:
+        self._clock = clock
+        self._after_read = after_read
+        self._read = False
+
+    def getheader(self, _: str) -> None:
+        return None
+
+    def getheaders(self) -> list[tuple[str, str]]:
+        return []
+
+    def read(self, _: int) -> bytes:
+        if self._read:
+            return b""
+        self._read = True
+        self._clock.value += self._after_read
+        return b"x"

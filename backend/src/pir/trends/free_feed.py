@@ -3,7 +3,7 @@ import ipaddress
 import socket
 import ssl
 import time
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Protocol
 from urllib.parse import urljoin, urlsplit, urlunsplit
@@ -30,6 +30,36 @@ class BoundTransport(Protocol):
     def get(self, url: str, address: str, timeout_seconds: float) -> FeedResponse: ...
 
 
+class _HTTPSResponse(Protocol):
+    status: int
+
+    def getheader(self, name: str) -> str | None: ...
+
+    def getheaders(self) -> list[tuple[str, str]]: ...
+
+    def read(self, amount: int) -> bytes: ...
+
+
+class _HTTPSConnection(Protocol):
+    def request(self, method: str, url: str, *, headers: Mapping[str, str]) -> None: ...
+
+    def getresponse(self) -> _HTTPSResponse: ...
+
+    def close(self) -> None: ...
+
+
+class _Deadline:
+    def __init__(self, clock: Callable[[], float], timeout_seconds: float) -> None:
+        self._clock = clock
+        self._ends_at = clock() + timeout_seconds
+
+    def remaining(self) -> float:
+        remaining = self._ends_at - self._clock()
+        if remaining <= 0:
+            raise FreeFeedFetchError("timeout")
+        return remaining
+
+
 class SystemResolver:
     def resolve(self, host: str) -> tuple[str, ...]:
         try:
@@ -43,19 +73,41 @@ class SystemResolver:
 
 
 class _BoundHTTPSConnection(http.client.HTTPSConnection):
-    def __init__(self, host: str, address: str, timeout: float) -> None:
+    def __init__(self, host: str, address: str, deadline: _Deadline) -> None:
         self._ssl_context = ssl.create_default_context()
-        super().__init__(host=host, port=443, timeout=timeout, context=self._ssl_context)
+        self._deadline = deadline
+        self._server_hostname = host
+        authority = f"[{host}]" if ":" in host else host
+        super().__init__(
+            host=authority,
+            port=443,
+            timeout=deadline.remaining(),
+            context=self._ssl_context,
+        )
         self._address = address
 
     def connect(self) -> None:
-        sock = socket.create_connection((self._address, self.port), self.timeout)
-        self.sock = self._ssl_context.wrap_socket(sock, server_hostname=self.host)
+        timeout = self._deadline.remaining()
+        sock = socket.create_connection((self._address, self.port), timeout)
+        self._deadline.remaining()
+        sock.settimeout(self._deadline.remaining())
+        self.sock = self._ssl_context.wrap_socket(sock, server_hostname=self._server_hostname)
+        self.sock.settimeout(self._deadline.remaining())
 
 
 class TlsBoundTransport:
-    def __init__(self, *, response_size_limit: int = 2_000_000) -> None:
+    def __init__(
+        self,
+        *,
+        response_size_limit: int = 2_000_000,
+        clock: Callable[[], float] = time.monotonic,
+        connection_factory: Callable[[str, str, _Deadline], _HTTPSConnection] = (
+            _BoundHTTPSConnection
+        ),
+    ) -> None:
         self._response_size_limit = response_size_limit
+        self._clock = clock
+        self._connection_factory = connection_factory
 
     def get(self, url: str, address: str, timeout_seconds: float) -> FeedResponse:
         parsed = urlsplit(url)
@@ -63,20 +115,29 @@ class TlsBoundTransport:
         if host is None:
             raise FreeFeedFetchError("invalid_url")
         target = urlunsplit(("", "", parsed.path or "/", parsed.query, ""))
-        connection = _BoundHTTPSConnection(host, address, timeout_seconds)
+        deadline = _Deadline(self._clock, timeout_seconds)
+        connection = self._connection_factory(host, address, deadline)
         try:
+            deadline.remaining()
             connection.request(
                 "GET",
                 target,
                 headers={"Accept": "application/rss+xml, application/atom+xml"},
             )
+            deadline.remaining()
             response = connection.getresponse()
+            deadline.remaining()
             content_length = response.getheader("Content-Length")
             if content_length is not None and int(content_length) > self._response_size_limit:
                 raise FreeFeedFetchError("response_too_large")
             chunks: list[bytes] = []
             size = 0
-            while chunk := response.read(min(65_536, self._response_size_limit + 1 - size)):
+            while True:
+                deadline.remaining()
+                chunk = response.read(min(65_536, self._response_size_limit + 1 - size))
+                deadline.remaining()
+                if not chunk:
+                    break
                 size += len(chunk)
                 if size > self._response_size_limit:
                     raise FreeFeedFetchError("response_too_large")
@@ -88,7 +149,9 @@ class TlsBoundTransport:
             )
         except FreeFeedFetchError:
             raise
-        except (OSError, TimeoutError, http.client.HTTPException, ValueError) as exc:
+        except TimeoutError as exc:
+            raise FreeFeedFetchError("timeout") from exc
+        except (OSError, http.client.HTTPException, ValueError) as exc:
             raise FreeFeedFetchError("transport_error") from exc
         finally:
             connection.close()
@@ -171,5 +234,6 @@ class SafeFeedFetcher:
         ):
             raise FreeFeedFetchError("invalid_url")
         host = parsed.hostname.lower()
-        authority = host if parsed.port is None else f"{host}:{parsed.port}"
+        authority_host = f"[{host}]" if ":" in host else host
+        authority = authority_host if parsed.port is None else f"{authority_host}:{parsed.port}"
         return urlunsplit(("https", authority, parsed.path or "/", parsed.query, ""))
