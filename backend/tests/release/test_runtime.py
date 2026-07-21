@@ -1,10 +1,12 @@
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 
 from pir.core.settings import Settings
 from pir.main import create_app
+from pir.migrations.config import require_database_url
 from pir.runtime import upgrade_database
 
 
@@ -26,3 +28,8 @@ def test_app_serves_packaged_index_when_present(tmp_path: Path) -> None:
     with TestClient(app) as client:
         assert client.get("/api/v1/health").status_code == 200
         assert client.get("/").status_code == 200
+
+
+def test_missing_migration_database_url_is_a_configuration_error() -> None:
+    with pytest.raises(RuntimeError, match=r"Alembic sqlalchemy\.url is required"):
+        require_database_url(None)

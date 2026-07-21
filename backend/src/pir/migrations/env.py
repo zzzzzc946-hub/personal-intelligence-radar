@@ -6,6 +6,7 @@ from sqlalchemy import engine_from_config, pool
 
 from pir.db import models  # noqa: F401
 from pir.db.base import Base
+from pir.migrations.config import require_database_url
 
 config = context.config
 
@@ -55,7 +56,7 @@ def run_migrations_offline() -> None:
 
 
 def run_migrations_online() -> None:
-    database_url = config.get_main_option("sqlalchemy.url")
+    database_url = require_database_url(config.get_main_option("sqlalchemy.url"))
     ensure_sqlite_parent(database_url)
     connectable = engine_from_config(
         config.get_section(config.config_ini_section, {}),
