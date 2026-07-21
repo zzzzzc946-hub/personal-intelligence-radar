@@ -18,6 +18,9 @@ dependencies = [
   "uvicorn[standard]>=0.35,<1",
 ]
 
+[project.scripts]
+pir = "pir.cli:main"
+
 [dependency-groups]
 dev = [
   "httpx2>=2,<3",
@@ -29,6 +32,10 @@ dev = [
 
 [tool.hatch.build.targets.wheel]
 packages = ["backend/src/pir"]
+include = [
+  "backend/src/pir/migrations/alembic.ini",
+  "backend/src/pir/web/index.html",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["backend/tests"]
