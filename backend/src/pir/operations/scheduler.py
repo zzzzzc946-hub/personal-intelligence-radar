@@ -80,7 +80,18 @@ class Scheduler:
             lease = self._repository.claim_next(claim_session, self._owner, now)
         if lease is None:
             return RunResult(state="idle")
+        return self._run_lease(lease)
 
+    def run_job(self, job_id: uuid.UUID) -> RunResult:
+        if self._stopped:
+            return RunResult(state="stopped")
+        with self._session_factory() as claim_session:
+            lease = self._repository.claim(claim_session, job_id, self._owner, self._now())
+        if lease is None:
+            return RunResult(state="idle", job_id=job_id)
+        return self._run_lease(lease)
+
+    def _run_lease(self, lease: JobLease) -> RunResult:
         context = self._build_context(lease)
         try:
             execution = self._handler(context)
@@ -181,6 +192,7 @@ class Scheduler:
                         reason=decision.reason,
                         next_attempt_at=decision.next_attempt_at,
                         message=error.message,
+                        summary=error.summary,
                     )
                 return RunResult(
                     state="retrying",
@@ -195,6 +207,7 @@ class Scheduler:
                 lease,
                 error.error_code,
                 error.message,
+                error.summary,
             )
         return RunResult(
             state="failed",

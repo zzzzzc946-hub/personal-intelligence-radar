@@ -94,6 +94,45 @@ def test_free_feed_job_raises_when_every_source_fails(tmp_path: Path) -> None:
     Base.metadata.create_all(engine)
     sessions = build_session_factory(engine)
     workspace_id = uuid.uuid4()
+    source_id = uuid.uuid4()
+    with sessions() as session:
+        session.add(WorkspaceModel(id=workspace_id, name="free feeds"))
+        session.add(
+            TrendSourceModel(
+                id=source_id,
+                workspace_id=workspace_id,
+                provider="rss",
+                source_key="one",
+                source_kind="feed",
+                config_json={"endpoint": "https://one.test/feed"},
+            )
+        )
+        session.commit()
+
+    with pytest.raises(JobExecutionError, match="all enabled") as error:
+        FreeFeedJobHandler(
+            sessions, _Fetcher({"https://one.test/feed": FreeFeedFetchError("timeout")})
+        )(_context(workspace_id))
+
+    assert error.value.summary == {
+        "sources": [
+            {
+                "source_id": str(source_id),
+                "name": "one",
+                "status": "failed",
+                "error_code": "timeout",
+            }
+        ],
+        "source_count": 1,
+        "cost": 0,
+    }
+
+
+def test_free_feed_job_marks_success_with_entry_warning_as_partial(tmp_path: Path) -> None:
+    engine = build_engine(f"sqlite:///{tmp_path / 'warning.db'}")
+    Base.metadata.create_all(engine)
+    sessions = build_session_factory(engine)
+    workspace_id = uuid.uuid4()
     with sessions() as session:
         session.add(WorkspaceModel(id=workspace_id, name="free feeds"))
         session.add(
@@ -107,7 +146,18 @@ def test_free_feed_job_raises_when_every_source_fails(tmp_path: Path) -> None:
         )
         session.commit()
 
-    with pytest.raises(JobExecutionError, match="all enabled"):
-        FreeFeedJobHandler(
-            sessions, _Fetcher({"https://one.test/feed": FreeFeedFetchError("timeout")})
-        )(_context(workspace_id))
+    result = FreeFeedJobHandler(
+        sessions,
+        _Fetcher(
+            {
+                "https://one.test/feed": (
+                    b"<rss><channel><item><guid>missing-title</guid></item>"
+                    b"<item><guid>valid</guid><title>Valid</title></item></channel></rss>"
+                )
+            }
+        ),
+    )(_context(workspace_id))
+
+    assert result.terminal_status == "partially_succeeded"
+    assert result.summary["sources"][0]["status"] == "succeeded"
+    assert result.summary["sources"][0]["warning_count"] == 1

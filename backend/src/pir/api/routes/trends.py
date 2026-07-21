@@ -163,16 +163,17 @@ def fetch_free_feeds(
         raise HTTPException(status_code=404, detail="no enabled RSS sources for workspace")
     key = f"free_feed.fetch:{payload.workspace_id}:{payload.idempotency_key}"
     job = session.scalar(select(JobModel).where(JobModel.idempotency_key == key))
-    if job is not None:
+    if job is None:
+        job = JobModel(
+            workspace_id=payload.workspace_id,
+            job_type="free_feed.fetch",
+            idempotency_key=key,
+            progress={"source_count": len(sources), "cost": 0},
+        )
+        session.add(job)
+        session.commit()
+    if job.status not in {"pending", "running"}:
         return _free_feed_response(job)
-    job = JobModel(
-        workspace_id=payload.workspace_id,
-        job_type="free_feed.fetch",
-        idempotency_key=key,
-        progress={"source_count": len(sources), "cost": 0},
-    )
-    session.add(job)
-    session.commit()
     session_factory = build_session_factory(request.app.state.engine)
     fetcher = getattr(request.app.state, "free_feed_fetcher", None) or SafeFeedFetcher()
     handler = FreeFeedJobHandler(session_factory, fetcher)
@@ -181,12 +182,36 @@ def fetch_free_feeds(
         owner=f"free-feed-api:{job.id}",
         clock=lambda: datetime.now(UTC),
         handler=handler,
-    ).run_once()
+    ).run_job(job.id)
     session.expire_all()
     refreshed = session.get(JobModel, job.id)
     if refreshed is None:
         raise HTTPException(status_code=500, detail="free feed job disappeared")
     return _free_feed_response(refreshed)
+
+
+@router.get(
+    "/free-feeds/jobs/{job_id}",
+    operation_id="get_free_feed_job",
+    response_model=FreeFeedFetchResponse,
+)
+def get_free_feed_job(
+    job_id: uuid.UUID,
+    workspace_id: uuid.UUID,
+    request: Request,
+    session: Session = session_dependency,
+) -> FreeFeedFetchResponse:
+    require_loopback_free_feeds(request)
+    job = session.scalar(
+        select(JobModel).where(
+            JobModel.id == job_id,
+            JobModel.workspace_id == workspace_id,
+            JobModel.job_type == "free_feed.fetch",
+        )
+    )
+    if job is None:
+        raise HTTPException(status_code=404, detail="free feed job not found")
+    return _free_feed_response(job)
 
 
 @router.post(

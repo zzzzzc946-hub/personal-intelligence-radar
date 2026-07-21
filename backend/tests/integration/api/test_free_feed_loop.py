@@ -99,3 +99,122 @@ def test_free_feed_fetch_requires_loopback_client(tmp_path: Path) -> None:
         )
 
     assert response.status_code == 403
+
+
+def test_free_feed_fetch_targets_its_new_job_not_an_older_pending_job(tmp_path: Path) -> None:
+    database_url = f"sqlite:///{tmp_path / 'targeted-job.db'}"
+    engine = build_engine(database_url)
+    Base.metadata.create_all(engine)
+    sessions = build_session_factory(engine)
+    workspace_id = uuid.uuid4()
+    with sessions() as session:
+        session.add(WorkspaceModel(id=workspace_id, name="Targeted workspace"))
+        session.flush()
+        session.add(
+            TrendSourceModel(
+                workspace_id=workspace_id,
+                provider="rss",
+                source_key="ok",
+                source_kind="feed",
+                config_json={"endpoint": "https://ok.test/feed"},
+            )
+        )
+        older = JobModel(
+            workspace_id=workspace_id,
+            job_type="unrelated.pending",
+            idempotency_key="unrelated:older",
+        )
+        session.add(older)
+        session.commit()
+
+    app = main_module.create_app(Settings(database_url=database_url, _env_file=None))
+    app.state.free_feed_fetcher = _Fetcher()
+    with TestClient(app, client=("127.0.0.1", 50000)) as client:
+        response = client.post(
+            "/api/v1/trends/free-feeds/fetch",
+            json={"workspace_id": str(workspace_id), "idempotency_key": str(uuid.uuid4())},
+        )
+
+    assert response.json()["status"] == "succeeded"
+    with sessions() as session:
+        assert session.get(JobModel, older.id).status == "pending"  # type: ignore[union-attr]
+
+
+def test_free_feed_fetch_persists_source_errors_when_all_sources_fail(tmp_path: Path) -> None:
+    database_url = f"sqlite:///{tmp_path / 'all-failed-api.db'}"
+    engine = build_engine(database_url)
+    Base.metadata.create_all(engine)
+    sessions = build_session_factory(engine)
+    workspace_id = uuid.uuid4()
+    with sessions() as session:
+        session.add(WorkspaceModel(id=workspace_id, name="Failed workspace"))
+        session.add(
+            TrendSourceModel(
+                workspace_id=workspace_id,
+                provider="rss",
+                source_key="failed",
+                source_kind="feed",
+                config_json={"name": "Failed", "endpoint": "https://failed.test/feed"},
+            )
+        )
+        session.commit()
+
+    app = main_module.create_app(Settings(database_url=database_url, _env_file=None))
+    app.state.free_feed_fetcher = _Fetcher()
+    with TestClient(app, client=("127.0.0.1", 50000)) as client:
+        response = client.post(
+            "/api/v1/trends/free-feeds/fetch",
+            json={"workspace_id": str(workspace_id), "idempotency_key": str(uuid.uuid4())},
+        )
+
+    assert response.json()["status"] == "failed"
+    assert response.json()["sources"] == [
+        {
+            "source_id": response.json()["sources"][0]["source_id"],
+            "name": "Failed",
+            "status": "failed",
+            "inserted_count": 0,
+            "duplicate_count": 0,
+            "warning_count": 0,
+            "error_code": "timeout",
+        }
+    ]
+
+
+def test_get_free_feed_job_requires_same_workspace_and_never_fetches(tmp_path: Path) -> None:
+    database_url = f"sqlite:///{tmp_path / 'free-feed-status.db'}"
+    engine = build_engine(database_url)
+    Base.metadata.create_all(engine)
+    sessions = build_session_factory(engine)
+    owner_id = uuid.uuid4()
+    other_id = uuid.uuid4()
+    with sessions() as session:
+        session.add_all(
+            [WorkspaceModel(id=owner_id, name="Owner"), WorkspaceModel(id=other_id, name="Other")]
+        )
+        session.flush()
+        job = JobModel(
+            workspace_id=owner_id,
+            job_type="free_feed.fetch",
+            idempotency_key="free-feed:status",
+            status="failed",
+            result_summary={"sources": []},
+            error_code="all_sources_failed",
+        )
+        session.add(job)
+        session.commit()
+
+    app = main_module.create_app(Settings(database_url=database_url, _env_file=None))
+    with TestClient(app, client=("127.0.0.1", 50000)) as client:
+        owned = client.get(f"/api/v1/trends/free-feeds/jobs/{job.id}?workspace_id={owner_id}")
+        cross_workspace = client.get(
+            f"/api/v1/trends/free-feeds/jobs/{job.id}?workspace_id={other_id}"
+        )
+        missing = client.get(
+            f"/api/v1/trends/free-feeds/jobs/{uuid.uuid4()}?workspace_id={owner_id}"
+        )
+
+    assert owned.status_code == 200
+    assert owned.json()["status"] == "failed"
+    assert cross_workspace.status_code == 404
+    assert missing.status_code == 404

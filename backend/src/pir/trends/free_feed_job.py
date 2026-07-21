@@ -35,15 +35,25 @@ class FreeFeedJobHandler:
         sources = self._sources(context.workspace_id)
         results: list[dict[str, object]] = []
         successes = 0
+        warnings = 0
         for source in sources:
             result = self._fetch_source(context, source)
             results.append(result)
             successes += int(result["status"] == "succeeded")
+            warning_count = result.get("warning_count")
+            warnings += int(isinstance(warning_count, int) and warning_count > 0)
+        summary = {"sources": results, "source_count": len(sources), "cost": 0}
         if successes == 0:
-            raise JobExecutionError("all_sources_failed", "all enabled free feeds failed")
+            raise JobExecutionError(
+                "all_sources_failed",
+                "all enabled free feeds failed",
+                summary=summary,
+            )
         return JobExecutionResult(
-            summary={"sources": results, "source_count": len(sources), "cost": 0},
-            terminal_status="partially_succeeded" if successes != len(sources) else "succeeded",
+            summary=summary,
+            terminal_status=(
+                "partially_succeeded" if successes != len(sources) or warnings else "succeeded"
+            ),
         )
 
     def _sources(self, workspace_id: uuid.UUID) -> list[TrendSourceModel]:
