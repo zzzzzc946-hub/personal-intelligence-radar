@@ -30,6 +30,7 @@ const expectedPaths = [
   "/api/v1/setup/catalog",
   "/api/v1/setup/state",
   "/api/v1/trends/free-feeds/fetch",
+  "/api/v1/trends/free-feeds/jobs/{job_id}",
   "/api/v1/trends/sources/{source_id}/fetch",
   "/api/v1/trends/sources/{source_id}/health",
   "/api/v1/trends/sources/{source_id}/history",

@@ -100,6 +100,14 @@ def test_free_feed_fetch_requires_loopback_client(tmp_path: Path) -> None:
 
     assert response.status_code == 403
 
+    app = main_module.create_app(Settings(database_url=database_url, _env_file=None))
+    with TestClient(app, client=("203.0.113.10", 50000)) as client:
+        response = client.get(
+            f"/api/v1/trends/free-feeds/jobs/{uuid.uuid4()}?workspace_id={workspace_id}"
+        )
+
+    assert response.status_code == 403
+
 
 def test_free_feed_fetch_targets_its_new_job_not_an_older_pending_job(tmp_path: Path) -> None:
     database_url = f"sqlite:///{tmp_path / 'targeted-job.db'}"
@@ -179,6 +187,46 @@ def test_free_feed_fetch_persists_source_errors_when_all_sources_fail(tmp_path: 
             "error_code": "timeout",
         }
     ]
+
+
+def test_free_feed_fetch_recovers_a_pending_idempotent_job(tmp_path: Path) -> None:
+    database_url = f"sqlite:///{tmp_path / 'pending-idempotency.db'}"
+    engine = build_engine(database_url)
+    Base.metadata.create_all(engine)
+    sessions = build_session_factory(engine)
+    workspace_id = uuid.uuid4()
+    idempotency_key = uuid.uuid4()
+    key = f"free_feed.fetch:{workspace_id}:{idempotency_key}"
+    with sessions() as session:
+        session.add(WorkspaceModel(id=workspace_id, name="Pending workspace"))
+        session.flush()
+        session.add(
+            TrendSourceModel(
+                workspace_id=workspace_id,
+                provider="rss",
+                source_key="ok",
+                source_kind="feed",
+                config_json={"endpoint": "https://ok.test/feed"},
+            )
+        )
+        job = JobModel(
+            workspace_id=workspace_id,
+            job_type="free_feed.fetch",
+            idempotency_key=key,
+        )
+        session.add(job)
+        session.commit()
+
+    app = main_module.create_app(Settings(database_url=database_url, _env_file=None))
+    app.state.free_feed_fetcher = _Fetcher()
+    with TestClient(app, client=("127.0.0.1", 50000)) as client:
+        response = client.post(
+            "/api/v1/trends/free-feeds/fetch",
+            json={"workspace_id": str(workspace_id), "idempotency_key": str(idempotency_key)},
+        )
+
+    assert response.json()["operation_id"] == str(job.id)
+    assert response.json()["status"] == "succeeded"
 
 
 def test_get_free_feed_job_requires_same_workspace_and_never_fetches(tmp_path: Path) -> None:

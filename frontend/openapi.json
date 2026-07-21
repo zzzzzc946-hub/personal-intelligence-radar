@@ -3739,6 +3739,59 @@
         ]
       }
     },
+    "/api/v1/trends/free-feeds/jobs/{job_id}": {
+      "get": {
+        "operationId": "get_free_feed_job",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FreeFeedFetchResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Free Feed Job",
+        "tags": [
+          "trends"
+        ]
+      }
+    },
     "/api/v1/trends/sources/{source_id}/fetch": {
       "post": {
         "operationId": "fetch_trend_source",
