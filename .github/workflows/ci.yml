@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.9.0
+      - run: uv sync --all-groups
+      - run: uv run ruff check backend scripts hatch_build.py hatch_sdist.py
+      - run: uv run ruff format --check backend scripts hatch_build.py hatch_sdist.py
+      - run: uv run mypy backend/src
+      - run: uv run pytest backend/tests -q -W error
+      - run: pnpm --dir frontend install --frozen-lockfile
+      - run: pnpm --dir frontend api:generate
+      - run: git diff --exit-code
+      - run: pnpm --dir frontend test -- --run
+      - run: pnpm --dir frontend lint
+      - run: pnpm --dir frontend typecheck
+      - run: pnpm --dir frontend build
+      - run: uv build
+      - run: uv run python scripts/audit_release_artifacts.py --dist-dir dist
+      - run: uv run python scripts/verify_clean_install.py --wheel dist/*.whl
