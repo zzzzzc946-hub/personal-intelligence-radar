@@ -216,8 +216,14 @@ request = BootstrapInput(
 )
 first = bootstrap_workspace(session, request, data_dir=tmp_path / "data")
 second = bootstrap_workspace(session, request, data_dir=tmp_path / "data")
-assert first == second
+assert first.workspace_id == second.workspace_id
+assert first.knowledge_source_id == second.knowledge_source_id
+assert first.profile_draft_id == second.profile_draft_id
+assert first.rss_source_ids == second.rss_source_ids
+assert first.indexed_count == 1
+assert second.unchanged_count == 1
 assert first.ready is True
+assert second.ready is True
 assert session.scalar(select(func.count()).select_from(WorkspaceModel)) == 1
 assert session.scalar(select(func.count()).select_from(KnowledgeSourceModel)) == 1
 assert session.scalar(select(func.count()).select_from(ProfileDraftModel)) == 1
