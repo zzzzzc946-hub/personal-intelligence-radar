@@ -1,7 +1,7 @@
 import { createContext, useContext, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
-import { readSettings, WORKBENCH_SETTINGS_KEY } from "./settings";
+import { DEFAULT_WORKBENCH_SETTINGS, readSettings, WORKBENCH_SETTINGS_KEY } from "./settings";
 import type { WorkbenchSettings } from "./settings";
 
 const SettingsContext = createContext<{
@@ -21,7 +21,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       },
       clear() {
         localStorage.removeItem(WORKBENCH_SETTINGS_KEY);
-        setSettings({ workspaceId: "", profileDraftId: "" });
+        setSettings(DEFAULT_WORKBENCH_SETTINGS);
       },
     }),
     [settings],

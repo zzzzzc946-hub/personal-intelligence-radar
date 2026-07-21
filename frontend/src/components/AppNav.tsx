@@ -2,6 +2,7 @@ import {
   BookOpen,
   CircleDollarSign,
   FolderOpen,
+  History,
   ListChecks,
   Radar,
   Settings,
@@ -10,10 +11,11 @@ import { NavLink } from "react-router-dom";
 
 const items = [
   { to: "/", label: "今日雷达", icon: Radar, end: true },
+  { to: "/timeline", label: "时间线", icon: History },
   { to: "/materials", label: "素材池", icon: FolderOpen },
-  { to: "/knowledge", label: "知识", icon: BookOpen },
-  { to: "/operations", label: "运行", icon: ListChecks },
-  { to: "/providers", label: "Provider 与费用", icon: CircleDollarSign },
+  { to: "/knowledge", label: "知识库", icon: BookOpen },
+  { to: "/providers", label: "来源与费用", icon: CircleDollarSign },
+  { to: "/operations", label: "任务", icon: ListChecks },
   { to: "/settings", label: "设置", icon: Settings },
 ];
 

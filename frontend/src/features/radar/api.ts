@@ -7,7 +7,28 @@ import { hasRadarSettings } from "../settings/settings";
 
 export type RadarItem = components["schemas"]["RadarItemResponse"];
 export type EntityKind = RadarItem["entity_kind"];
+export type EntityIdentity = Pick<RadarItem, "entity_kind" | "entity_id">;
+export type EntityDetailData = {
+  detail: components["schemas"]["EntityDetailResponse"] | null;
+  evidence: components["schemas"]["EvidenceResponse"][];
+  conflicts: components["schemas"]["ConflictResponse"][];
+  partial: boolean;
+};
 type FeedbackAction = components["schemas"]["FeedbackRequest"]["action"];
+
+export function safeCanonicalSourceUrl(fields: Record<string, unknown>): string | null {
+  for (const key of ["source_url", "profile_url"] as const) {
+    const value = fields[key];
+    if (typeof value !== "string") continue;
+    try {
+      const url = new URL(value);
+      if (url.protocol === "http:" || url.protocol === "https:") return url.toString();
+    } catch {
+      continue;
+    }
+  }
+  return null;
+}
 
 export function useRadar(settings: WorkbenchSettings) {
   return useQuery({
@@ -23,13 +44,13 @@ export function useRadar(settings: WorkbenchSettings) {
   });
 }
 
-export function useEntityDetail(settings: WorkbenchSettings, item: RadarItem | null) {
+export function useEntityDetail(settings: WorkbenchSettings, identity: EntityIdentity | null) {
   return useQuery({
-    queryKey: ["entity", settings.workspaceId, settings.profileDraftId, item?.entity_kind, item?.entity_id],
-    enabled: Boolean(item && hasRadarSettings(settings)),
+    queryKey: ["entity", settings.workspaceId, settings.profileDraftId, identity?.entity_kind, identity?.entity_id],
+    enabled: Boolean(identity && hasRadarSettings(settings)),
     queryFn: async () => {
-      if (!item) throw new Error("未选择情报实体");
-      const path = { entity_kind: item.entity_kind, entity_id: item.entity_id };
+      if (!identity) throw new Error("未选择情报实体");
+      const path = { entity_kind: identity.entity_kind, entity_id: identity.entity_id };
       const [detailResult, evidenceResult, conflictsResult] = await Promise.allSettled([
         apiClient.GET("/api/v1/intelligence/{entity_kind}/{entity_id}", { params: { path, query: { workspace_id: settings.workspaceId, profile_draft_id: settings.profileDraftId } } }),
         apiClient.GET("/api/v1/intelligence/{entity_kind}/{entity_id}/evidence", { params: { path, query: { workspace_id: settings.workspaceId } } }),
@@ -44,31 +65,52 @@ export function useEntityDetail(settings: WorkbenchSettings, item: RadarItem | n
         evidence: evidence ?? [],
         conflicts: conflicts ?? [],
         partial: !detail || !evidence || !conflicts,
-      };
+      } satisfies EntityDetailData;
     },
   });
 }
 
 const feedbackKeys = new Map<string, string>();
 
-export function useFeedback(settings: WorkbenchSettings, item: RadarItem | null) {
+export function useFeedback(settings: WorkbenchSettings, identity: EntityIdentity | null) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (action: FeedbackAction) => {
-      if (!item) throw new Error("未选择情报实体");
-      const identity = `${settings.workspaceId}:${settings.profileDraftId}:${item.entity_kind}:${item.entity_id}:${action}`;
-      let key = feedbackKeys.get(identity);
+      if (!identity) throw new Error("未选择情报实体");
+      const feedbackIdentity = `${settings.workspaceId}:${settings.profileDraftId}:${identity.entity_kind}:${identity.entity_id}:${action}`;
+      let key = feedbackKeys.get(feedbackIdentity);
       if (!key) {
         key = crypto.randomUUID();
-        feedbackKeys.set(identity, key);
+        feedbackKeys.set(feedbackIdentity, key);
       }
       const { data, error } = await apiClient.POST("/api/v1/intelligence/{entity_kind}/{entity_id}/feedback", {
-        params: { path: { entity_kind: item.entity_kind, entity_id: item.entity_id } },
+        params: { path: identity },
         body: { workspace_id: settings.workspaceId, profile_draft_id: settings.profileDraftId, idempotency_key: key, action },
       });
       if (error || !data) throw new Error("反馈提交失败");
       return data;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["radar", settings.workspaceId, settings.profileDraftId] }),
+    onSuccess: (response) => {
+      if (!identity) return;
+      const radarKey = ["radar", settings.workspaceId, settings.profileDraftId] as const;
+      const entityKey = ["entity", settings.workspaceId, settings.profileDraftId, identity.entity_kind, identity.entity_id] as const;
+      const feedbackFields = {
+        feedback_state: response.feedback_state,
+        score: response.score,
+        score_components: response.score_components,
+      };
+
+      queryClient.setQueryData<RadarItem[]>(radarKey, (items) => items?.map((item) => (
+        item.entity_kind === identity.entity_kind && item.entity_id === identity.entity_id
+          ? { ...item, ...feedbackFields }
+          : item
+      )));
+      queryClient.setQueryData<EntityDetailData>(entityKey, (current) => current?.detail
+        ? { ...current, detail: { ...current.detail, ...feedbackFields } }
+        : current);
+
+      void queryClient.invalidateQueries({ queryKey: radarKey });
+      void queryClient.invalidateQueries({ queryKey: entityKey, refetchType: "none" });
+    },
   });
 }

@@ -12,6 +12,12 @@ Personal Intelligence Radar 是一个本地优先、来源可追溯、成本可�
 验收；当前仍不宣称真实 Provider 已验收。下一步是公开仓库准备和显式 Provider 实机
 验证。
 
+本地工作台的首页提供卡片式的“今日情报” command center、最近八条实时脉冲和按用途
+筛选；完整时间线仅呈现当前 Radar API 返回范围。详情抽屉与完整分析页会在可验证的
+`http`/`https` canonical source 存在时展示来源链接，否则显示本地回退状态。外观主题和
+雷达密度保存在浏览器本地设置中。上述界面行为由 loopback API fixture 的浏览器测试
+覆盖，不代表实时外部采集、Provider 媒体或已部署服务。
+
 详见：
 
 - [CURRENT_STATE.md](CURRENT_STATE.md)
@@ -70,6 +76,21 @@ curl --fail http://127.0.0.1:8765/api/v1/health
 ```bash
 uv run pytest backend/tests -q
 ```
+
+## Frontend 开发与验证
+
+本地工作台在 `frontend/` 目录中运行：
+
+```bash
+pnpm --dir frontend test -- --run
+pnpm --dir frontend lint
+pnpm --dir frontend typecheck
+pnpm --dir frontend build
+pnpm --dir frontend playwright test
+```
+
+浏览器测试的 API 流量固定由 `127.0.0.1` loopback fixture 响应，未配置任何真实凭据或
+付费 Provider 调用。
 
 ## 开源与许可证
 
