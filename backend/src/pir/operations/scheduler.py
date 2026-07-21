@@ -14,7 +14,14 @@ from pir.operations.retry import classify_failure, next_retry
 from pir.operations.runner import JobExecutionError, JobExecutionResult
 
 SessionFactory = Callable[[], Session]
-RunState = Literal["idle", "stopped", "succeeded", "retrying", "failed"]
+RunState = Literal[
+    "idle",
+    "stopped",
+    "succeeded",
+    "partially_succeeded",
+    "retrying",
+    "failed",
+]
 
 
 @dataclass(frozen=True)
@@ -90,9 +97,14 @@ class Scheduler:
             raise
 
         with self._session_factory() as completion_session:
-            self._repository.complete(completion_session, lease, execution.summary)
+            self._repository.complete(
+                completion_session,
+                lease,
+                execution.summary,
+                execution.terminal_status,
+            )
         return RunResult(
-            state="succeeded",
+            state=execution.terminal_status,
             job_id=lease.job_id,
             attempt_number=lease.attempt_number,
             summary=execution.summary,

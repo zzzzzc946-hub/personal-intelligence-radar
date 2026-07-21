@@ -80,6 +80,37 @@ def test_scheduler_claims_due_job_once_renews_and_completes(tmp_path: Path) -> N
         assert job.result_summary == {"items": 2}
 
 
+def test_scheduler_persists_partial_completion_with_succeeded_attempt(tmp_path: Path) -> None:
+    session_factory, job_id = _seed_job(tmp_path)
+    now = datetime(2026, 7, 21, 9, 0, tzinfo=UTC)
+
+    def handler(_: object) -> JobExecutionResult:
+        return JobExecutionResult(
+            summary={"sources": [{"status": "failed"}, {"status": "succeeded"}]},
+            terminal_status="partially_succeeded",
+        )
+
+    result = Scheduler(
+        session_factory,
+        owner="scheduler-a",
+        clock=lambda: now,
+        handler=handler,
+    ).run_once()
+
+    assert result.state == "partially_succeeded"
+    with session_factory() as session:
+        job = session.get(JobModel, job_id)
+        attempt = session.query(JobAttemptModel).one()
+        assert job is not None
+        assert job.status == JobStatus.PARTIALLY_SUCCEEDED.value
+        assert attempt.outcome == "succeeded"
+
+
+def test_job_execution_result_rejects_unknown_terminal_status() -> None:
+    with pytest.raises(ValueError, match="terminal_status"):
+        JobExecutionResult(summary={}, terminal_status="failed")  # type: ignore[arg-type]
+
+
 def test_scheduler_persists_retry_and_fails_permanent_errors(tmp_path: Path) -> None:
     session_factory, job_id = _seed_job(tmp_path)
     now = datetime(2026, 7, 20, 11, 30, tzinfo=UTC)

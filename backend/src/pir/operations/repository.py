@@ -1,7 +1,7 @@
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from typing import Any, cast
+from typing import Any, Literal, cast
 
 from sqlalchemy import and_, case, or_, select, update
 from sqlalchemy.engine import CursorResult
@@ -120,11 +120,19 @@ class JobRepository:
         session.commit()
         return renewed.rowcount == 1
 
-    def complete(self, session: Session, lease: JobLease, summary: dict[str, Any]) -> None:
+    def complete(
+        self,
+        session: Session,
+        lease: JobLease,
+        summary: dict[str, Any],
+        terminal_status: Literal["succeeded", "partially_succeeded"] = "succeeded",
+    ) -> None:
+        if terminal_status not in {"succeeded", "partially_succeeded"}:
+            raise ValueError("terminal_status must be succeeded or partially_succeeded")
         self._finish_job(
             session,
             lease,
-            status=JobStatus.SUCCEEDED.value,
+            status=terminal_status,
             outcome="succeeded",
             summary=summary,
         )
