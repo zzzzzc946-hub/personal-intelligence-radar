@@ -51,6 +51,45 @@
   gap: 7px;
 }
 
+.radar-free-feed-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.radar-free-feed-results {
+  display: grid;
+  gap: 4px;
+  width: min(100%, 250px);
+  color: var(--text);
+  font-size: 12px;
+}
+
+.radar-free-feed-results ul {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.radar-free-feed-results li {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.radar-free-feed-results li > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.radar-free-feed-error { color: var(--danger); }
+
 .timeline-loading {
   margin: 22px 0 0;
   color: var(--muted);

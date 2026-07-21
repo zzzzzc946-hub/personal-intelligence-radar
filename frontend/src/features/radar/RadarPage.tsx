@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EmptyState } from "../../components/EmptyState";
 import { useSettings } from "../settings/SettingsContext";
 import { hasRadarSettings } from "../settings/settings";
-import { useRadar } from "./api";
+import { useFreeFeedFetch, useRadar } from "./api";
 import type { RadarItem } from "./api";
 import { EntityDrawer } from "./EntityDrawer";
 import { RadarCard } from "./RadarCard";
@@ -18,6 +18,7 @@ import "./radar.css";
 export function RadarPage() {
   const { settings } = useSettings();
   const radar = useRadar(settings);
+  const freeFeedFetch = useFreeFeedFetch(settings);
   const [purpose, setPurpose] = useState<PurposeFilter>("all");
   const [selected, setSelected] = useState<RadarItem | null>(null);
   const returnFocusKey = useRef<string | null>(null);
@@ -50,7 +51,14 @@ export function RadarPage() {
   }
   return (
     <>
-      <RadarHeader items={radar.data ?? []} status={radar.isLoading ? "running" : radar.isError ? "failure" : "success"} />
+      <RadarHeader
+        items={radar.data ?? []}
+        status={radar.isLoading ? "running" : radar.isError ? "failure" : "success"}
+        onFetch={() => freeFeedFetch.mutate()}
+        fetching={freeFeedFetch.isPending}
+        fetchResult={freeFeedFetch.data}
+        fetchError={freeFeedFetch.isError}
+      />
       <RadarFilters purpose={purpose} onPurposeChange={setPurpose} />
       {radar.isError ? <p role="alert" className="error-banner">无法加载今日雷达。请检查本地服务与设置。</p> : null}
       {radar.isLoading ? <RadarSkeleton /> : null}

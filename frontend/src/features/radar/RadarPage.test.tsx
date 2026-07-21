@@ -93,6 +93,33 @@ describe("Today Radar", () => {
     expect(within(cards).queryByText(radarItems[1].title)).not.toBeInTheDocument();
   });
 
+  it("fetches free feeds explicitly and refreshes radar after partial completion", async () => {
+    localStorage.setItem(WORKBENCH_SETTINGS_KEY, JSON.stringify({ workspaceId, profileDraftId }));
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = (input as Request).url;
+      if ((init?.method === "POST" || (input as Request).method === "POST") && url.includes("/free-feeds/fetch")) {
+        return new Response(JSON.stringify({
+          operation_id: "00000000-0000-4000-8000-000000000099",
+          status: "partially_succeeded",
+          sources: [
+            { source_id: "00000000-0000-4000-8000-000000000101", name: "RSS One", status: "succeeded" },
+            { source_id: "00000000-0000-4000-8000-000000000102", name: "RSS Two", status: "failed", error_code: "timeout" },
+          ],
+        }), { status: 200, headers: { "content-type": "application/json" } });
+      }
+      return new Response(JSON.stringify(radarItems), { status: 200, headers: { "content-type": "application/json" } });
+    });
+
+    renderWorkbench(<RadarPage />);
+    await findRadarCards();
+    await userEvent.click(screen.getByRole("button", { name: "抓取免费来源" }));
+
+    expect(await screen.findByText("RSS One")).toBeVisible();
+    expect(screen.getByText("RSS Two")).toBeVisible();
+    expect(fetchSpy.mock.calls.some(([input]) => (input as Request).url.includes("/free-feeds/fetch"))).toBe(true);
+    await waitFor(() => expect(fetchSpy.mock.calls.filter(([input]) => (input as Request).url.includes("/intelligence/radar")).length).toBeGreaterThan(1));
+  });
+
   it("labels the current local date and deterministic current-response counts", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.setSystemTime(new Date(2026, 6, 20, 12, 0));

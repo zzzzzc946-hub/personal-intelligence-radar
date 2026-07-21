@@ -880,6 +880,69 @@
         "title": "FeedbackResponse",
         "type": "object"
       },
+      "FreeFeedFetchRequest": {
+        "properties": {
+          "idempotency_key": {
+            "format": "uuid",
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "workspace_id": {
+            "format": "uuid",
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace_id",
+          "idempotency_key"
+        ],
+        "title": "FreeFeedFetchRequest",
+        "type": "object"
+      },
+      "FreeFeedFetchResponse": {
+        "properties": {
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "operation_id": {
+            "format": "uuid",
+            "title": "Operation Id",
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/FreeFeedSourceResult"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "succeeded",
+              "partially_succeeded",
+              "failed",
+              "pending"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "operation_id",
+          "status"
+        ],
+        "title": "FreeFeedFetchResponse",
+        "type": "object"
+      },
       "FreeFeedResponse": {
         "properties": {
           "category": {
@@ -916,6 +979,60 @@
           "enabled_by_default"
         ],
         "title": "FreeFeedResponse",
+        "type": "object"
+      },
+      "FreeFeedSourceResult": {
+        "properties": {
+          "duplicate_count": {
+            "default": 0,
+            "title": "Duplicate Count",
+            "type": "integer"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "inserted_count": {
+            "default": 0,
+            "title": "Inserted Count",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "source_id": {
+            "format": "uuid",
+            "title": "Source Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "succeeded",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "warning_count": {
+            "default": 0,
+            "title": "Warning Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "source_id",
+          "name",
+          "status"
+        ],
+        "title": "FreeFeedSourceResult",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -3578,6 +3695,47 @@
         "summary": "Get Setup State",
         "tags": [
           "setup"
+        ]
+      }
+    },
+    "/api/v1/trends/free-feeds/fetch": {
+      "post": {
+        "operationId": "fetch_free_feeds",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FreeFeedFetchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FreeFeedFetchResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fetch Free Feeds",
+        "tags": [
+          "trends"
         ]
       }
     },
