@@ -111,6 +111,36 @@ def test_fetcher_rejects_oversized_response_before_parsing() -> None:
         )
 
 
+def test_fetcher_rejects_redirects_beyond_the_limit() -> None:
+    resolver = _Resolver({"feeds.example": ("8.8.8.8",)})
+    transport = _Transport(
+        {
+            ("https://feeds.example/feed.xml", "8.8.8.8"): _Response(
+                302, {"location": "https://feeds.example/again.xml"}, b""
+            )
+        }
+    )
+
+    with pytest.raises(FreeFeedFetchError) as error:
+        SafeFeedFetcher(resolver, transport, max_redirects=0).fetch(
+            "https://feeds.example/feed.xml"
+        )
+
+    assert error.value.error_code == "redirect_limit"
+
+
+def test_fetcher_rejects_non_success_http_status() -> None:
+    resolver = _Resolver({"feeds.example": ("8.8.8.8",)})
+    transport = _Transport(
+        {("https://feeds.example/feed.xml", "8.8.8.8"): _Response(503, {}, b"unavailable")}
+    )
+
+    with pytest.raises(FreeFeedFetchError) as error:
+        SafeFeedFetcher(resolver, transport).fetch("https://feeds.example/feed.xml")
+
+    assert error.value.error_code == "http_503"
+
+
 def test_tls_transport_enforces_its_total_deadline_after_request_phase() -> None:
     clock = _Clock()
     transport = TlsBoundTransport(
