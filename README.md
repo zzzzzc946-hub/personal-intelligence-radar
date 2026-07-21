@@ -6,12 +6,13 @@ Personal Intelligence Radar 是一个本地优先、来源可追溯、成本可�
 
 ## 当前阶段
 
-项目处于 `Phase 0: 开源发布准备`。工作流 `01` 至 `08` 的工程基线已经合并，
-工作流 `09` 已完成首次启动验收：
+项目处于 `Phase 0: 开源发布准备`。工作流 `01` 至 `10` 已合并；工作流 `09` 已完成
+首次启动验收，工作流 `10` 已完成真实免费 RSS/Atom 闭环验收：
 包括知识库、公共趋势、受控内容平台、Provider 治理、持久任务、情报归一化与评分，
-以及生成 OpenAPI 客户端的本地 Web 工作台。无付费调用的本地 SQLite/Web 闭环已经
-验收；当前仍不宣称真实 Provider 已验收。下一步是公开仓库准备和显式 Provider 实机
-验证。新用户现在可以通过四步向导自动创建或发现 Workspace、只读知识源、confirmed
+以及生成 OpenAPI 客户端的本地 Web 工作台。无付费调用的本地 SQLite/Web 闭环和一次
+公开 HTTPS RSS 实机抓取已经验收；TikHub、QVeris 与 TrendRadar Sidecar 仍未进行真实
+调用。下一步是公开仓库准备和受审批 Provider 实机验证。新用户现在可以通过四步向导
+自动创建或发现 Workspace、只读知识源、confirmed
 Profile 与免费 RSS 配置，不再需要手填 UUID。
 
 本地工作台的首页提供卡片式的“今日情报” command center、最近八条实时脉冲和按用途
@@ -66,6 +67,9 @@ python3 scripts/pir.py dev
 
 首次打开会进入本地四步向导。Bootstrap 只创建本地数据与来源配置，不抓取 RSS，
 不请求 TikHub/QVeris，也不会产生外部费用。已有 Markdown 文件或目录始终只读。
+进入“今日情报”后，点击“抓取免费来源”才会访问当前 Workspace 已启用的 HTTPS
+RSS/Atom；请求受 DNS/IP 绑定、重定向重验、10 秒总时限、2 MB 响应上限和每源
+50 条限制保护。完成后页面显示来源级结果并刷新情报卡片。
 
 运行核心验证：
 

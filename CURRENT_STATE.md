@@ -4,7 +4,7 @@ Last updated: 2026-07-21
 
 ## Status
 
-`Phase 0 local first-run accepted; free-feed loop and public release preparation are next`
+`Phase 0 local first-run and real free-feed loop accepted; public release preparation is next`
 
 A runnable local backend and Web workbench baseline now exists. No external
 paid calls, purchases, cloud resources, or API credits have been created by
@@ -45,6 +45,21 @@ this project.
 - Completed Workstream `09` first-run discovery/bootstrap, four-step onboarding,
   Workspace switching, read-only advanced IDs, and the cross-platform
   `scripts/pir.py setup|dev|verify` launcher without enabling external Providers.
+- Completed and merged Workstream `10` with explicit user-triggered, SSRF-safe
+  RSS/Atom retrieval, durable Job recovery, source-level partial results,
+  RawPayload/TrendObservation persistence, canonical intelligence resolution,
+  and Radar refresh. Bootstrap and application startup still perform no feed
+  fetches.
+- Accepted one real free RSS end-to-end run against
+  `https://hnrss.org/frontpage`: HTTP 200, 13 observations, 13 canonical events,
+  one RawPayload, zero ToolCalls, and zero CostLedger rows. Seven malformed or
+  incomplete source items produced warnings, so the durable Job correctly
+  finished as `partially_succeeded` rather than hiding partial quality.
+- Workstream `10` final merge commit is `d119ddb`; final feature HEAD is
+  `25b722cd9b65f4b3cd774a72a65d03f3838a1375`. Final branch verification reported
+  backend `315 passed`, frontend `75 passed`, and Playwright `18 passed` across
+  1440x900, 1024x768, and 390x844. The controller independently reran the 45
+  free-feed, scheduler, API, and OpenAPI tests successfully.
 
 ## Active Workstream Evidence
 
