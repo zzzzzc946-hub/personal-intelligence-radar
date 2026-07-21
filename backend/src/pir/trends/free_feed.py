@@ -1,0 +1,172 @@
+import http.client
+import ipaddress
+import socket
+import ssl
+import time
+from collections.abc import Mapping
+from dataclasses import dataclass
+from typing import Protocol
+from urllib.parse import urljoin, urlsplit, urlunsplit
+
+
+class FreeFeedFetchError(RuntimeError):
+    def __init__(self, error_code: str) -> None:
+        super().__init__(error_code)
+        self.error_code = error_code
+
+
+class Resolver(Protocol):
+    def resolve(self, host: str) -> tuple[str, ...]: ...
+
+
+@dataclass(frozen=True)
+class FeedResponse:
+    status_code: int
+    headers: Mapping[str, str]
+    content: bytes
+
+
+class BoundTransport(Protocol):
+    def get(self, url: str, address: str, timeout_seconds: float) -> FeedResponse: ...
+
+
+class SystemResolver:
+    def resolve(self, host: str) -> tuple[str, ...]:
+        try:
+            values = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
+        except socket.gaierror as exc:
+            raise FreeFeedFetchError("dns_error") from exc
+        addresses = tuple(dict.fromkeys(str(value[4][0]) for value in values))
+        if not addresses:
+            raise FreeFeedFetchError("dns_error")
+        return addresses
+
+
+class _BoundHTTPSConnection(http.client.HTTPSConnection):
+    def __init__(self, host: str, address: str, timeout: float) -> None:
+        self._ssl_context = ssl.create_default_context()
+        super().__init__(host=host, port=443, timeout=timeout, context=self._ssl_context)
+        self._address = address
+
+    def connect(self) -> None:
+        sock = socket.create_connection((self._address, self.port), self.timeout)
+        self.sock = self._ssl_context.wrap_socket(sock, server_hostname=self.host)
+
+
+class TlsBoundTransport:
+    def __init__(self, *, response_size_limit: int = 2_000_000) -> None:
+        self._response_size_limit = response_size_limit
+
+    def get(self, url: str, address: str, timeout_seconds: float) -> FeedResponse:
+        parsed = urlsplit(url)
+        host = parsed.hostname
+        if host is None:
+            raise FreeFeedFetchError("invalid_url")
+        target = urlunsplit(("", "", parsed.path or "/", parsed.query, ""))
+        connection = _BoundHTTPSConnection(host, address, timeout_seconds)
+        try:
+            connection.request(
+                "GET",
+                target,
+                headers={"Accept": "application/rss+xml, application/atom+xml"},
+            )
+            response = connection.getresponse()
+            content_length = response.getheader("Content-Length")
+            if content_length is not None and int(content_length) > self._response_size_limit:
+                raise FreeFeedFetchError("response_too_large")
+            chunks: list[bytes] = []
+            size = 0
+            while chunk := response.read(min(65_536, self._response_size_limit + 1 - size)):
+                size += len(chunk)
+                if size > self._response_size_limit:
+                    raise FreeFeedFetchError("response_too_large")
+                chunks.append(chunk)
+            return FeedResponse(
+                status_code=response.status,
+                headers={key.lower(): value for key, value in response.getheaders()},
+                content=b"".join(chunks),
+            )
+        except FreeFeedFetchError:
+            raise
+        except (OSError, TimeoutError, http.client.HTTPException, ValueError) as exc:
+            raise FreeFeedFetchError("transport_error") from exc
+        finally:
+            connection.close()
+
+
+class SafeFeedFetcher:
+    def __init__(
+        self,
+        resolver: Resolver | None = None,
+        transport: BoundTransport | None = None,
+        *,
+        timeout_seconds: float = 10.0,
+        response_size_limit: int = 2_000_000,
+        max_redirects: int = 3,
+    ) -> None:
+        if timeout_seconds <= 0 or response_size_limit <= 0 or max_redirects < 0:
+            raise ValueError("free feed limits must be positive")
+        self._resolver = resolver or SystemResolver()
+        self._transport = transport or TlsBoundTransport(response_size_limit=response_size_limit)
+        self._timeout_seconds = timeout_seconds
+        self._response_size_limit = response_size_limit
+        self._max_redirects = max_redirects
+
+    def fetch(self, endpoint: str) -> bytes:
+        url = self._normalize_url(endpoint)
+        deadline = time.monotonic() + self._timeout_seconds
+        for redirect_count in range(self._max_redirects + 1):
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise FreeFeedFetchError("timeout")
+            address = self._resolve_public_address(url)
+            try:
+                response = self._transport.get(url, address, remaining)
+            except FreeFeedFetchError:
+                raise
+            except (OSError, TimeoutError) as exc:
+                raise FreeFeedFetchError("transport_error") from exc
+            if len(response.content) > self._response_size_limit:
+                raise FreeFeedFetchError("response_too_large")
+            if response.status_code in {301, 302, 303, 307, 308}:
+                if redirect_count == self._max_redirects:
+                    raise FreeFeedFetchError("redirect_limit")
+                location = response.headers.get("location")
+                if not location:
+                    raise FreeFeedFetchError("redirect_invalid")
+                url = self._normalize_url(urljoin(url, location))
+                continue
+            if response.status_code < 200 or response.status_code >= 300:
+                raise FreeFeedFetchError(f"http_{response.status_code}")
+            return response.content
+        raise AssertionError("redirect loop exhausted")
+
+    def _resolve_public_address(self, url: str) -> str:
+        host = urlsplit(url).hostname
+        if host is None:
+            raise FreeFeedFetchError("invalid_url")
+        for address in self._resolver.resolve(host):
+            try:
+                parsed = ipaddress.ip_address(address)
+            except ValueError as exc:
+                raise FreeFeedFetchError("dns_error") from exc
+            if not parsed.is_global:
+                raise FreeFeedFetchError("unsafe_address")
+            return str(parsed)
+        raise FreeFeedFetchError("dns_error")
+
+    @staticmethod
+    def _normalize_url(value: str) -> str:
+        parsed = urlsplit(value)
+        if (
+            parsed.scheme.lower() != "https"
+            or not parsed.hostname
+            or parsed.username is not None
+            or parsed.password is not None
+            or parsed.fragment
+            or parsed.port not in {None, 443}
+        ):
+            raise FreeFeedFetchError("invalid_url")
+        host = parsed.hostname.lower()
+        authority = host if parsed.port is None else f"{host}:{parsed.port}"
+        return urlunsplit(("https", authority, parsed.path or "/", parsed.query, ""))
