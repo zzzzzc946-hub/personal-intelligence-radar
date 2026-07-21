@@ -41,11 +41,16 @@ export function SetupGate({ children }: { children: ReactNode }) {
   const { settings, selectWorkspace } = useSettings();
   const state = useQuery({ queryKey: ["setup", "state"], queryFn: getSetupState });
   const singleReady = state.data?.workspaces.length === 1 && state.data.workspaces[0].ready ? state.data.workspaces[0] : null;
+  const enabledRssSourceIds = singleReady?.rss_sources
+    .filter((source) => source.enabled)
+    .map((source) => source.id) ?? [];
   const selectionMatches = singleReady !== null
     && settings.workspaceId === singleReady.id
     && settings.profileDraftId === (singleReady.profile_draft_id ?? "")
     && settings.knowledgeSourceId === singleReady.knowledge_sources[0]?.id
-    && settings.platformSourceId === singleReady.platform_sources[0]?.id;
+    && settings.platformSourceId === singleReady.platform_sources[0]?.id
+    && settings.rssSourceIds?.length === enabledRssSourceIds.length
+    && settings.rssSourceIds?.every((sourceId, index) => sourceId === enabledRssSourceIds[index]);
 
   useEffect(() => {
     if (singleReady && !selectionMatches) selectWorkspace(singleReady);

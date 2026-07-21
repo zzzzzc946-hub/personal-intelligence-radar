@@ -94,7 +94,10 @@ describe("Today Radar", () => {
   });
 
   it("fetches free feeds explicitly and refreshes radar after partial completion", async () => {
-    localStorage.setItem(WORKBENCH_SETTINGS_KEY, JSON.stringify({ workspaceId, profileDraftId }));
+    localStorage.setItem(
+      WORKBENCH_SETTINGS_KEY,
+      JSON.stringify({ workspaceId, profileDraftId, rssSourceIds: ["00000000-0000-4000-8000-000000000101"] }),
+    );
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
       const url = (input as Request).url;
       if ((init?.method === "POST" || (input as Request).method === "POST") && url.includes("/free-feeds/fetch")) {
@@ -118,6 +121,24 @@ describe("Today Radar", () => {
     expect(screen.getByText("RSS Two")).toBeVisible();
     expect(fetchSpy.mock.calls.some(([input]) => (input as Request).url.includes("/free-feeds/fetch"))).toBe(true);
     await waitFor(() => expect(fetchSpy.mock.calls.filter(([input]) => (input as Request).url.includes("/intelligence/radar")).length).toBeGreaterThan(1));
+  });
+
+  it("disables free-feed fetch when the current workspace has no enabled RSS sources", async () => {
+    localStorage.setItem(
+      WORKBENCH_SETTINGS_KEY,
+      JSON.stringify({ workspaceId, profileDraftId, rssSourceIds: [] }),
+    );
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify(radarItems), { status: 200, headers: { "content-type": "application/json" } }),
+    );
+
+    renderWorkbench(<RadarPage />);
+    await findRadarCards();
+
+    expect(screen.getByRole("button", { name: "抓取免费来源" })).toBeDisabled();
+    expect(screen.getByText("当前工作空间没有启用的 RSS 来源")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "抓取免费来源" }));
+    expect(fetchSpy.mock.calls.some(([input]) => (input as Request).url.includes("/free-feeds/fetch"))).toBe(false);
   });
 
   it("labels the current local date and deterministic current-response counts", async () => {

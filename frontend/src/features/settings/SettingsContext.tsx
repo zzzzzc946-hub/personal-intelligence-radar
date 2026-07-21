@@ -28,6 +28,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
           profileDraftId: workspace.profile_draft_id ?? "",
           knowledgeSourceId: workspace.knowledge_sources[0]?.id,
           platformSourceId: workspace.platform_sources[0]?.id,
+          rssSourceIds: workspace.rss_sources
+            .filter((source) => source.enabled)
+            .map((source) => source.id),
         };
         localStorage.setItem(WORKBENCH_SETTINGS_KEY, JSON.stringify(next));
         setSettings(next);

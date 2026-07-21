@@ -19,6 +19,7 @@ export function RadarPage() {
   const { settings } = useSettings();
   const radar = useRadar(settings);
   const freeFeedFetch = useFreeFeedFetch(settings);
+  const freeFeedAvailable = settings.rssSourceIds === undefined || settings.rssSourceIds.length > 0;
   const [purpose, setPurpose] = useState<PurposeFilter>("all");
   const [selected, setSelected] = useState<RadarItem | null>(null);
   const returnFocusKey = useRef<string | null>(null);
@@ -56,6 +57,7 @@ export function RadarPage() {
         status={radar.isLoading ? "running" : radar.isError ? "failure" : "success"}
         onFetch={() => freeFeedFetch.mutate()}
         fetching={freeFeedFetch.isPending}
+        freeFeedAvailable={freeFeedAvailable}
         fetchResult={freeFeedFetch.data}
         fetchError={freeFeedFetch.isError}
       />

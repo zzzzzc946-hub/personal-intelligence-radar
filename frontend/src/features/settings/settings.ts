@@ -5,6 +5,7 @@ export type WorkbenchSettings = {
   profileDraftId: string;
   knowledgeSourceId?: string;
   platformSourceId?: string;
+  rssSourceIds?: string[];
   theme: "system" | "light" | "dark";
   radarDensity: "comfortable" | "compact";
   radarSort: "recommended" | "latest";
@@ -29,12 +30,16 @@ export function readSettings(): WorkbenchSettings {
     const parsed: unknown = raw ? JSON.parse(raw) : null;
     if (!parsed || typeof parsed !== "object") return DEFAULT_WORKBENCH_SETTINGS;
     const values = parsed as Record<string, unknown>;
+    const rssSourceIds = Array.isArray(values.rssSourceIds)
+      ? values.rssSourceIds.filter((value): value is string => typeof value === "string")
+      : undefined;
     return {
       ...DEFAULT_WORKBENCH_SETTINGS,
       workspaceId: typeof values.workspaceId === "string" ? values.workspaceId : "",
       profileDraftId: typeof values.profileDraftId === "string" ? values.profileDraftId : "",
       knowledgeSourceId: typeof values.knowledgeSourceId === "string" ? values.knowledgeSourceId : undefined,
       platformSourceId: typeof values.platformSourceId === "string" ? values.platformSourceId : undefined,
+      ...(rssSourceIds === undefined ? {} : { rssSourceIds }),
       theme: values.theme === "light" || values.theme === "dark" ? values.theme : "system",
       radarDensity: values.radarDensity === "compact" ? "compact" : "comfortable",
       radarSort: values.radarSort === "latest" ? "latest" : "recommended",
