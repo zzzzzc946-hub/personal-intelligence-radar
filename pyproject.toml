@@ -34,8 +34,42 @@ dev = [
 packages = ["backend/src/pir"]
 include = [
   "backend/src/pir/migrations/alembic.ini",
-  "backend/src/pir/web/index.html",
 ]
+exclude = ["backend/src/pir/web/index.html"]
+
+[tool.hatch.build.targets.wheel.hooks.custom]
+path = "hatch_build.py"
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "/backend/src/pir/**",
+  "/frontend/**",
+  "/pyproject.toml",
+  "/uv.lock",
+  "/README.md",
+  "/LICENSE",
+  "/THIRD_PARTY_NOTICES.md",
+  "/hatch_build.py",
+  "/scripts",
+]
+artifacts = ["/frontend/**"]
+exclude = [
+  "/.codex/**",
+  "/.worktrees/**",
+  "/.pnpm-store/**",
+  "/graphify-out/**",
+  "/frontend/dist/**",
+  "/frontend/node_modules/**",
+  "/frontend/playwright-report/**",
+  "/frontend/test-results/**",
+  "**/.env",
+  "**/.env.*",
+  "**/*.db",
+  "**/*.sqlite",
+]
+
+[tool.hatch.build.targets.sdist.hooks.custom]
+path = "hatch_sdist.py"
 
 [tool.pytest.ini_options]
 testpaths = ["backend/tests"]
