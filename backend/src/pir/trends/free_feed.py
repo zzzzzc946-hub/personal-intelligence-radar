@@ -4,7 +4,7 @@ import socket
 import ssl
 import time
 from collections.abc import Callable, Mapping
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Executor, ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FutureTimeoutError
 from dataclasses import dataclass
 from typing import Protocol
@@ -15,6 +15,10 @@ class FreeFeedFetchError(RuntimeError):
     def __init__(self, error_code: str) -> None:
         super().__init__(error_code)
         self.error_code = error_code
+
+
+_DNS_EXECUTOR = ThreadPoolExecutor(max_workers=4, thread_name_prefix="free-feed-dns")
+_TRANSPORT_EXECUTOR = ThreadPoolExecutor(max_workers=4, thread_name_prefix="free-feed-io")
 
 
 class Resolver(Protocol):
@@ -51,6 +55,8 @@ class _HTTPSConnection(Protocol):
 
     def close(self) -> None: ...
 
+    def abort(self) -> None: ...
+
 
 class _Deadline:
     def __init__(self, clock: Callable[[], float], timeout_seconds: float) -> None:
@@ -65,17 +71,18 @@ class _Deadline:
 
 
 class SystemResolver:
+    def __init__(self, *, executor: Executor | None = None) -> None:
+        self._executor = executor or _DNS_EXECUTOR
+
     def resolve(self, host: str, timeout_seconds: float) -> tuple[str, ...]:
-        executor = ThreadPoolExecutor(max_workers=1)
         try:
-            future = executor.submit(socket.getaddrinfo, host, 443, type=socket.SOCK_STREAM)
+            future = self._executor.submit(socket.getaddrinfo, host, 443, type=socket.SOCK_STREAM)
             values = future.result(timeout=timeout_seconds)
         except FutureTimeoutError as exc:
+            future.cancel()
             raise FreeFeedFetchError("timeout") from exc
         except socket.gaierror as exc:
             raise FreeFeedFetchError("dns_error") from exc
-        finally:
-            executor.shutdown(wait=False, cancel_futures=True)
         addresses = tuple(dict.fromkeys(str(value[4][0]) for value in values))
         if not addresses:
             raise FreeFeedFetchError("dns_error")
@@ -109,6 +116,14 @@ class _BoundHTTPSConnection(http.client.HTTPSConnection):
         if self.sock is not None:
             self.sock.settimeout(timeout_seconds)
 
+    def abort(self) -> None:
+        if self.sock is not None:
+            try:
+                self.sock.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+        self.close()
+
 
 class TlsBoundTransport:
     def __init__(
@@ -132,6 +147,26 @@ class TlsBoundTransport:
         target = urlunsplit(("", "", parsed.path or "/", parsed.query, ""))
         deadline = _Deadline(self._clock, timeout_seconds)
         connection = self._connection_factory(host, address, deadline)
+        future = _TRANSPORT_EXECUTOR.submit(self._get_with_connection, connection, target, deadline)
+        try:
+            return future.result(timeout=deadline.remaining())
+        except FutureTimeoutError as exc:
+            future.cancel()
+            connection.abort()
+            raise FreeFeedFetchError("timeout") from exc
+        except FreeFeedFetchError:
+            connection.abort()
+            raise
+        except (OSError, http.client.HTTPException, ValueError) as exc:
+            connection.abort()
+            raise FreeFeedFetchError("transport_error") from exc
+
+    def _get_with_connection(
+        self,
+        connection: _HTTPSConnection,
+        target: str,
+        deadline: _Deadline,
+    ) -> FeedResponse:
         try:
             connection.set_timeout(deadline.remaining())
             connection.request(

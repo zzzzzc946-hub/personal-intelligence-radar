@@ -1,8 +1,15 @@
+from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass
+from threading import Event
 
 import pytest
 
-from pir.trends.free_feed import FreeFeedFetchError, SafeFeedFetcher, TlsBoundTransport
+from pir.trends.free_feed import (
+    FreeFeedFetchError,
+    SafeFeedFetcher,
+    SystemResolver,
+    TlsBoundTransport,
+)
 
 
 @dataclass(frozen=True)
@@ -202,6 +209,55 @@ def test_tls_transport_updates_socket_timeout_before_each_blocking_phase() -> No
     assert connection.timeouts == [10, 1, 1, 1]
 
 
+def test_tls_transport_aborts_blocked_response_headers_at_the_total_deadline() -> None:
+    connection = _BlockingConnection(block_phase="headers")
+    transport = TlsBoundTransport(
+        connection_factory=lambda _host, _address, _deadline: connection,
+    )
+
+    with ThreadPoolExecutor(max_workers=1) as caller:
+        future = caller.submit(transport.get, "https://feeds.example/feed.xml", "8.8.8.8", 0.05)
+        assert connection.entered.wait(timeout=0.2)
+        try:
+            with pytest.raises(FreeFeedFetchError, match="timeout"):
+                future.result(timeout=0.2)
+            assert connection.aborted.is_set()
+            assert connection.closed.is_set()
+        finally:
+            connection.release.set()
+
+
+def test_tls_transport_aborts_blocked_body_read_at_the_total_deadline() -> None:
+    connection = _BlockingConnection(block_phase="body")
+    transport = TlsBoundTransport(
+        connection_factory=lambda _host, _address, _deadline: connection,
+    )
+
+    with ThreadPoolExecutor(max_workers=1) as caller:
+        future = caller.submit(transport.get, "https://feeds.example/feed.xml", "8.8.8.8", 0.05)
+        assert connection.entered.wait(timeout=0.2)
+        try:
+            with pytest.raises(FreeFeedFetchError, match="timeout"):
+                future.result(timeout=0.2)
+            assert connection.aborted.is_set()
+            assert connection.closed.is_set()
+        finally:
+            connection.release.set()
+
+
+def test_system_resolver_reuses_a_bounded_injected_executor_after_timeouts() -> None:
+    executor = _NeverCompletingExecutor()
+    resolver = SystemResolver(executor=executor)
+
+    for _ in range(2):
+        with pytest.raises(FreeFeedFetchError, match="timeout"):
+            resolver.resolve("feeds.example", timeout_seconds=0.001)
+
+    assert executor.submissions == 2
+    assert executor.shutdown_calls == 0
+    assert all(future.cancelled() for future in executor.futures)
+
+
 def test_fetcher_preserves_brackets_for_a_global_ipv6_literal() -> None:
     transport = _Transport(
         {
@@ -261,6 +317,9 @@ class _SlowConnection:
     def close(self) -> None:
         pass
 
+    def abort(self) -> None:
+        self.close()
+
 
 class _SlowResponse:
     status = 200
@@ -282,3 +341,72 @@ class _SlowResponse:
         self._read = True
         self._clock.value += self._after_read
         return b"x"
+
+
+class _BlockingConnection:
+    def __init__(self, *, block_phase: str) -> None:
+        self._block_phase = block_phase
+        self.entered = Event()
+        self.release = Event()
+        self.aborted = Event()
+        self.closed = Event()
+        self._response = _BlockingResponse(self)
+
+    def set_timeout(self, _: float) -> None:
+        pass
+
+    def request(self, *_: object, **__: object) -> None:
+        pass
+
+    def getresponse(self) -> "_BlockingResponse":
+        if self._block_phase == "headers":
+            self.entered.set()
+            self.release.wait()
+        return self._response
+
+    def close(self) -> None:
+        self.closed.set()
+
+    def abort(self) -> None:
+        self.aborted.set()
+        self.release.set()
+        self.close()
+
+
+class _BlockingResponse:
+    status = 200
+
+    def __init__(self, connection: _BlockingConnection) -> None:
+        self._connection = connection
+        self._read = False
+
+    def getheader(self, _: str) -> None:
+        return None
+
+    def getheaders(self) -> list[tuple[str, str]]:
+        return []
+
+    def read(self, _: int) -> bytes:
+        if self._read:
+            return b""
+        self._read = True
+        if self._connection._block_phase == "body":
+            self._connection.entered.set()
+            self._connection.release.wait()
+        return b"x"
+
+
+class _NeverCompletingExecutor:
+    def __init__(self) -> None:
+        self.submissions = 0
+        self.shutdown_calls = 0
+        self.futures: list[Future[object]] = []
+
+    def submit(self, *_: object, **__: object) -> Future[object]:
+        self.submissions += 1
+        future: Future[object] = Future()
+        self.futures.append(future)
+        return future
+
+    def shutdown(self, *_: object, **__: object) -> None:
+        self.shutdown_calls += 1
