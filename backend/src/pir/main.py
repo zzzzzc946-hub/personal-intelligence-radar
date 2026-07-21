@@ -10,6 +10,7 @@ from pir.api.routes.intelligence import router as intelligence_router
 from pir.api.routes.knowledge import router as knowledge_router
 from pir.api.routes.operations import router as operations_router
 from pir.api.routes.platforms import router as platforms_router
+from pir.api.routes.setup import router as setup_router
 from pir.api.routes.trends import router as trends_router
 from pir.core.settings import Settings, get_settings
 from pir.db.session import build_engine
@@ -44,6 +45,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(knowledge_router, prefix="/api/v1")
     app.include_router(operations_router, prefix="/api/v1")
     app.include_router(platforms_router, prefix="/api/v1")
+    app.include_router(setup_router, prefix="/api/v1")
     app.include_router(trends_router, prefix="/api/v1")
     return app
 

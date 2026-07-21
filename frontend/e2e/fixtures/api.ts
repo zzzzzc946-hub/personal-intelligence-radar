@@ -176,12 +176,16 @@ const allowedFrontendResourceTypes = new Set([
   "manifest",
 ]);
 
-export async function installApiFixture(context: BrowserContext) {
+export async function installApiFixture(
+  context: BrowserContext,
+  options: { setup?: "ready" | "empty" } = {},
+) {
   const requests: Array<{ method: string; path: string; body: unknown }> = [];
   const blockedRequests: string[] = [];
   const escapedRequests: string[] = [];
   let frontendOrigin: string | undefined;
   let feedbackState: string[] = [];
+  let setupReady = options.setup !== "empty";
   await context.route("**/*", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -198,6 +202,45 @@ export async function installApiFixture(context: BrowserContext) {
     const body = request.method() === "POST" ? request.postDataJSON() : null;
     requests.push({ method: request.method(), path: `${url.pathname}${url.search}`, body });
 
+    if (url.pathname === "/api/v1/setup/catalog") return json(route, [
+      { key: "world", name: "BBC World", category: "国际新闻", url: "https://feeds.example.test/world.xml", language: "en", enabled_by_default: false },
+      { key: "technology", name: "TechCrunch", category: "科技", url: "https://feeds.example.test/technology.xml", language: "en", enabled_by_default: false },
+      { key: "ai-development", name: "Hacker News", category: "AI 与开发", url: "https://feeds.example.test/ai.xml", language: "en", enabled_by_default: false },
+    ] satisfies components["schemas"]["FreeFeedResponse"][]);
+    if (url.pathname === "/api/v1/setup/state") return json(route, {
+      api_version: "0.1.0",
+      database_revision: "0007_intelligence_resolution",
+      paid_providers_enabled: false,
+      ready: setupReady,
+      workspaces: setupReady ? [{
+        id: ids.workspace,
+        name: "我的内容雷达",
+        industry: "内容科技",
+        profile_draft_id: ids.profile,
+        knowledge_sources: [{ id: ids.source, kind: "markdown_file", name: "profile.md", enabled: true }],
+        rss_sources: [{ id: ids.source, kind: "rss", name: "BBC World", enabled: true }],
+        platform_sources: [{ id: ids.source, kind: "fixture", name: "tiktok", enabled: true }],
+        ready: true,
+        needs_profile: false,
+        needs_sources: false,
+      }] : [],
+    } satisfies components["schemas"]["SetupStateResponse"]);
+    if (url.pathname === "/api/v1/setup/bootstrap") {
+      setupReady = true;
+      return json(route, {
+        workspace_id: ids.workspace,
+        knowledge_source_id: ids.source,
+        profile_draft_id: ids.profile,
+        rss_source_ids: [ids.source],
+        completed_stages: ["workspace", "knowledge", "profile", "sources"],
+        indexed_count: 1,
+        unchanged_count: 0,
+        missing_count: 0,
+        unreadable_count: 0,
+        warnings: [],
+        ready: true,
+      } satisfies components["schemas"]["BootstrapResponse"]);
+    }
     if (url.pathname === "/api/v1/health") return json(route, { application: "ok", database: "ok", status: "ok" } satisfies components["schemas"]["HealthResponse"]);
     if (url.pathname === "/api/v1/intelligence/radar") return json(route, radar.map((item) => item.entity_id === ids.entity ? { ...item, feedback_state: feedbackState } : item));
     if (url.pathname.endsWith(`/${ids.partialEntity}/evidence`)) return json(route, { detail: "Fixture detail endpoint unavailable" }, 503);

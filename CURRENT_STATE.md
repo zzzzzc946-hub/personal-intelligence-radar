@@ -1,10 +1,10 @@
 # Current State
 
-Last updated: 2026-07-20
+Last updated: 2026-07-21
 
 ## Status
 
-`Phase 0 local no-paid-call loop accepted; public release preparation is next`
+`Phase 0 local first-run accepted; free-feed loop and public release preparation are next`
 
 A runnable local backend and Web workbench baseline now exists. No external
 paid calls, purchases, cloud resources, or API credits have been created by
@@ -42,6 +42,9 @@ this project.
   a ProjectProfile, resolved three zero-cost fixture Provider results into two
   scored Radar entities, applied idempotent feedback, and exposed a mock
   partially-succeeded platform Job and observation through the Web workbench.
+- Completed Workstream `09` first-run discovery/bootstrap, four-step onboarding,
+  Workspace switching, read-only advanced IDs, and the cross-platform
+  `scripts/pir.py setup|dev|verify` launcher without enabling external Providers.
 
 ## Active Workstream Evidence
 
@@ -275,6 +278,22 @@ this project.
 - Workstream `08` final review found no Critical or Important issues. No live
   Provider request, credential, purchase, or cost occurred.
 
+### Workstream 09
+
+- Workstream `09` adds loopback-only setup catalog/state/bootstrap APIs,
+  idempotent staged local bootstrap, and generated OpenAPI setup contracts.
+- The React SetupGate discovers existing Workspaces, resumes a locally retained
+  partial bootstrap identity, completes a four-step first-run flow, and stores
+  generated IDs without exposing editable UUID fields.
+- Bootstrap performs zero HTTP requests, never enables TikHub/QVeris, and
+  preserves user Markdown byte/hash/mtime while creating app-owned profile data
+  only under `PIR_DATA_DIR` when requested.
+- Fresh verification on 2026-07-21: backend `276 passed`; frontend `72 passed`;
+  Ruff, format, mypy, lint, typecheck, build and both lock checks passed; all six
+  Playwright scenarios passed at `1440x900`, `1024x768`, and `390x844`.
+- Alembic remains at the unique `0007_intelligence_resolution (head)` with no
+  schema drift. No live Provider request, credential, purchase, or cost occurred.
+
 ## Local Environment
 
 Observed on 2026-07-17:
@@ -315,8 +334,8 @@ The project will use an isolated Python 3.12 environment managed by `uv`; it wil
 - The accepted local loop uses the public project README and deterministic
   fixtures/mock ingestion. It is not representative of the user's eventual
   domain knowledge source and is not evidence of live Provider behavior.
-- The Web workbench currently requires manually entered Workspace and source
-  UUIDs because discovery/creation APIs are not yet exposed.
+- Setup registers free RSS sources but intentionally does not fetch them; the
+  real bounded free-feed retrieval loop remains unvalidated.
 - The operations API exposes `attempt_count` and `error_code`, but no separate
   `retry_reason` field; the frontend does not infer one.
 - GitHub remote creation, public author identity, push, and open-source release
@@ -327,7 +346,7 @@ The project will use an isolated Python 3.12 environment managed by `uv`; it wil
 
 ## Test State
 
-The current `main` baseline has `240` backend tests and `31` frontend unit
+The Workstream `09` candidate has `276` backend tests and `72` frontend unit
 tests passing, plus `6` Playwright scenarios across desktop, tablet-width, and
 mobile viewports. Ruff, mypy, frontend lint/typecheck/build, OpenAPI drift, and
 Python/Node lockfile checks are clean. Alembic remains at the unique revision
@@ -340,5 +359,6 @@ verified Settings/health, Today Radar, knowledge status, operations,
 Provider/cost audit, and platform observations against the real loopback API;
 feedback changed the event score from `20.00` to `30.00`, three ToolCalls had
 actual cost `0`, and the mock Job was `partially_succeeded`. Workstreams `01`
-through `08` are merged. Remaining gates are public-release preparation and
-optional live-Provider validation, not feature-branch implementation.
+through `08` are merged; Workstream `09` is the verified merge candidate.
+Remaining product gates are real bounded free-feed retrieval, public-release
+preparation, and optional explicitly approved live-Provider validation.

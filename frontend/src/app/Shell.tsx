@@ -2,6 +2,7 @@ import { CircleGauge } from "lucide-react";
 import { Outlet } from "react-router-dom";
 
 import { AppNav } from "../components/AppNav";
+import { WorkspaceSwitcher } from "../features/setup/WorkspaceSwitcher";
 import { useSettings } from "../features/settings/SettingsContext";
 
 export function Shell() {
@@ -14,6 +15,7 @@ export function Shell() {
           <span>PIR 工作台</span>
         </div>
         <AppNav />
+        <WorkspaceSwitcher />
       </header>
       <main className="workspace">
         <Outlet />

@@ -96,6 +96,146 @@
         "title": "BackupResponse",
         "type": "object"
       },
+      "BootstrapRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "custom_rss_urls": {
+            "items": {
+              "maxLength": 2048,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Custom Rss Urls",
+            "type": "array"
+          },
+          "idempotency_key": {
+            "format": "uuid",
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "industry": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Industry"
+          },
+          "knowledge_path": {
+            "anyOf": [
+              {
+                "maxLength": 4096,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Knowledge Path"
+          },
+          "rss_catalog_keys": {
+            "items": {
+              "maxLength": 128,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Rss Catalog Keys",
+            "type": "array"
+          },
+          "workspace_name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Workspace Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "idempotency_key",
+          "workspace_name"
+        ],
+        "title": "BootstrapRequest",
+        "type": "object"
+      },
+      "BootstrapResponse": {
+        "properties": {
+          "completed_stages": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Completed Stages",
+            "type": "array"
+          },
+          "indexed_count": {
+            "title": "Indexed Count",
+            "type": "integer"
+          },
+          "knowledge_source_id": {
+            "format": "uuid",
+            "title": "Knowledge Source Id",
+            "type": "string"
+          },
+          "missing_count": {
+            "title": "Missing Count",
+            "type": "integer"
+          },
+          "profile_draft_id": {
+            "format": "uuid",
+            "title": "Profile Draft Id",
+            "type": "string"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "rss_source_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Rss Source Ids",
+            "type": "array"
+          },
+          "unchanged_count": {
+            "title": "Unchanged Count",
+            "type": "integer"
+          },
+          "unreadable_count": {
+            "title": "Unreadable Count",
+            "type": "integer"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          },
+          "workspace_id": {
+            "format": "uuid",
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace_id",
+          "knowledge_source_id",
+          "profile_draft_id",
+          "rss_source_ids",
+          "completed_stages",
+          "indexed_count",
+          "unchanged_count",
+          "missing_count",
+          "unreadable_count",
+          "warnings",
+          "ready"
+        ],
+        "title": "BootstrapResponse",
+        "type": "object"
+      },
       "BudgetPolicyResponse": {
         "properties": {
           "enabled": {
@@ -738,6 +878,44 @@
           "output_location"
         ],
         "title": "FeedbackResponse",
+        "type": "object"
+      },
+      "FreeFeedResponse": {
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "enabled_by_default": {
+            "title": "Enabled By Default",
+            "type": "boolean"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "category",
+          "url",
+          "language",
+          "enabled_by_default"
+        ],
+        "title": "FreeFeedResponse",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -1806,6 +1984,78 @@
         "title": "RankPointResponse",
         "type": "object"
       },
+      "SetupStateResponse": {
+        "properties": {
+          "api_version": {
+            "title": "Api Version",
+            "type": "string"
+          },
+          "database_revision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Database Revision"
+          },
+          "paid_providers_enabled": {
+            "title": "Paid Providers Enabled",
+            "type": "boolean"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "workspaces": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceSetupResponse"
+            },
+            "title": "Workspaces",
+            "type": "array"
+          }
+        },
+        "required": [
+          "api_version",
+          "database_revision",
+          "paid_providers_enabled",
+          "ready",
+          "workspaces"
+        ],
+        "title": "SetupStateResponse",
+        "type": "object"
+      },
+      "SourceSummaryResponse": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "enabled"
+        ],
+        "title": "SourceSummaryResponse",
+        "type": "object"
+      },
       "SyncResponse": {
         "properties": {
           "indexed_count": {
@@ -2162,6 +2412,89 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "WorkspaceSetupResponse": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "industry": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Industry"
+          },
+          "knowledge_sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceSummaryResponse"
+            },
+            "title": "Knowledge Sources",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "needs_profile": {
+            "title": "Needs Profile",
+            "type": "boolean"
+          },
+          "needs_sources": {
+            "title": "Needs Sources",
+            "type": "boolean"
+          },
+          "platform_sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceSummaryResponse"
+            },
+            "title": "Platform Sources",
+            "type": "array"
+          },
+          "profile_draft_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile Draft Id"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "rss_sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceSummaryResponse"
+            },
+            "title": "Rss Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "industry",
+          "profile_draft_id",
+          "knowledge_sources",
+          "rss_sources",
+          "platform_sources",
+          "ready",
+          "needs_profile",
+          "needs_sources"
+        ],
+        "title": "WorkspaceSetupResponse",
         "type": "object"
       }
     }
@@ -3158,6 +3491,93 @@
         "summary": "Get Tikhub Health",
         "tags": [
           "platforms"
+        ]
+      }
+    },
+    "/api/v1/setup/bootstrap": {
+      "post": {
+        "operationId": "bootstrap_setup",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BootstrapRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BootstrapResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Bootstrap Setup",
+        "tags": [
+          "setup"
+        ]
+      }
+    },
+    "/api/v1/setup/catalog": {
+      "get": {
+        "operationId": "get_setup_catalog",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FreeFeedResponse"
+                  },
+                  "title": "Response Get Setup Catalog",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Setup Catalog",
+        "tags": [
+          "setup"
+        ]
+      }
+    },
+    "/api/v1/setup/state": {
+      "get": {
+        "operationId": "get_setup_state",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupStateResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Setup State",
+        "tags": [
+          "setup"
         ]
       }
     },

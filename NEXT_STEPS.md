@@ -1,18 +1,22 @@
 # Next Steps
 
-Last updated: 2026-07-20
+Last updated: 2026-07-21
 
 ## Immediate Gate
 
-1. Decide which local Graphify artifacts belong in the public repository or
-   `.gitignore` without mixing generated local state into the release.
-2. Confirm the public Git author name/email and GitHub repository owner/name,
+1. Execute Workstream `10` for bounded real free RSS/Atom retrieval, SSRF and
+   size/redirect limits, explicit user-triggered first fetch, and canonical
+   intelligence visibility without any paid Provider.
+2. Execute Workstream `11` for package contents, CI, installation verification,
+   release artifacts, and public repository hygiene; exclude local Graphify,
+   worktree, database, screenshot, and Codex state.
+3. Confirm the public Git author name/email and GitHub repository owner/name,
    then create the remote and perform the first reviewed push.
-3. Replace the public README acceptance source with one small, meaningful,
+4. Replace the public README acceptance source with one small, meaningful,
    non-sensitive user knowledge source for V0.1 configuration acceptance.
-4. Keep TikHub and QVeris live calls disabled until credentials, pricing, and
+5. Keep TikHub and QVeris live calls disabled until credentials, pricing, and
    an explicit spend cap are separately approved.
-5. Install/approve a container runtime before real TrendRadar Sidecar
+6. Install/approve a container runtime before real TrendRadar Sidecar
    validation, or explicitly accept the direct NewsNow/RSS path for V0.1.
 
 ## Phase 0 Execution Order
@@ -25,6 +29,8 @@ Last updated: 2026-07-20
 6. Validate TikHub with mocks first, then user-provided credentials and explicit budget in workstream `04`.
 7. Validate normalization, deduplication, event resolution, and relevance scoring in workstream `06`.
 8. Build the first operational Web workbench only after API contracts stabilize in workstream `08`.
+9. Add first-run discovery, idempotent local bootstrap, onboarding, and unified
+   launcher in workstream `09`.
 
 ## User Inputs Needed Before Live Validation
 
@@ -48,7 +54,8 @@ Last updated: 2026-07-20
 
 ## Later Product Gaps
 
-- Workspace/source discovery and creation UI/API; current Settings use manual UUIDs.
+- Real bounded RSS/Atom fetch from the configured free sources and first-run
+  “抓取第一批情报” action.
 - Full schedule management rather than job observation only.
 - Standalone persisted `retry_reason` in the operations API.
 - TrendRadar Docker/Sidecar real-machine validation.

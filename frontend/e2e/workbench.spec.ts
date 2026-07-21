@@ -57,6 +57,21 @@ async function expectNoHorizontalOverflow(page: Page) {
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth === document.documentElement.clientWidth)).toBe(true);
 }
 
+async function expectSetupLayout(page: Page) {
+  await expectNoHorizontalOverflow(page);
+  const [pageBox, progressBox, stageBox, actionsBox] = await Promise.all([
+    page.locator(".setup-page").boundingBox(),
+    page.locator(".setup-progress").boundingBox(),
+    page.locator(".setup-stage").boundingBox(),
+    page.locator(".setup-actions").boundingBox(),
+  ]);
+  for (const box of [pageBox, progressBox, stageBox, actionsBox]) expect(box).not.toBeNull();
+  expect(pageBox!.x).toBeGreaterThanOrEqual(0);
+  expect(Math.round(pageBox!.x + pageBox!.width)).toBeLessThanOrEqual(await page.evaluate(() => window.innerWidth));
+  expect(Math.round(progressBox!.y + progressBox!.height)).toBeLessThanOrEqual(Math.round(stageBox!.y));
+  expect(Math.round(stageBox!.y + stageBox!.height)).toBeLessThanOrEqual(Math.round(actionsBox!.y));
+}
+
 async function expectHorizontallyContained(locator: Locator, viewportWidth: number) {
   const box = await locator.boundingBox();
   expect(box).not.toBeNull();
@@ -212,21 +227,45 @@ test("keeps the drawer usable without overflow across sizes, dark compact densit
 });
 
 test("runs the complete local workbench without external Provider requests", async ({ page }, testInfo) => {
-  const fixture = await installApiFixture(page.context());
-  await page.goto("/settings");
+  const fixture = await installApiFixture(page.context(), { setup: "empty" });
+  await page.goto("/");
 
-  const workspaceInput = page.getByLabel("Workspace ID");
-  const profileInput = page.getByLabel("Profile Draft ID");
-  await workspaceInput.fill(ids.workspace);
-  await profileInput.fill(ids.profile);
-  await page.getByLabel("Knowledge Source ID（可选）").fill(ids.source);
-  await page.getByLabel("Platform Source ID（可选）").fill(ids.source);
-  await workspaceInput.focus();
-  await page.keyboard.press("Tab");
-  await expect(profileInput).toBeFocused();
-  await expect.poll(() => profileInput.evaluate((element) => getComputedStyle(element).outlineWidth)).toBe("3px");
-  await page.getByRole("button", { name: "保存设置" }).focus();
-  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "创建你的情报雷达" })).toBeVisible();
+  await page.getByLabel("工作空间名称").fill("我的内容雷达");
+  await page.getByLabel("关注领域（可选）").fill("内容科技");
+  await page.getByRole("button", { name: "下一步：知识" }).click();
+  await expect(page.getByRole("heading", { name: "连接你的知识" })).toBeVisible();
+  await page.getByRole("button", { name: "下一步：免费来源" }).click();
+  await page.getByRole("checkbox", { name: /BBC World/ }).check();
+  await page.getByRole("button", { name: "下一步：确认" }).click();
+  await expect(page.getByRole("heading", { name: "确认你的本地雷达" })).toBeVisible();
+  await expectSetupLayout(page);
+  await page.screenshot({ path: testInfo.outputPath(`onboarding-confirm-${testInfo.project.name}.png`) });
+  await page.getByRole("button", { name: "创建并进入雷达" }).click();
+  await expect(page.getByRole("heading", { name: "今日情报" })).toBeVisible();
+
+  const storedSettings = await page.evaluate(() => JSON.parse(localStorage.getItem("pir.workbench.settings.v1") ?? "null"));
+  expect(storedSettings).toMatchObject({
+    workspaceId: ids.workspace,
+    profileDraftId: ids.profile,
+    knowledgeSourceId: ids.source,
+  });
+  const bootstrapRequest = fixture.requests.find((request) => request.path === "/api/v1/setup/bootstrap");
+  expect(bootstrapRequest?.body).toMatchObject({
+    workspace_name: "我的内容雷达",
+    industry: "内容科技",
+    knowledge_path: null,
+    rss_catalog_keys: ["world"],
+    custom_rss_urls: [],
+  });
+  const onboardingRequests = fixture.requests.map((request) => request.path);
+  expect(onboardingRequests.some((path) => /tikhub|qveris/i.test(path))).toBe(false);
+
+  await page.getByRole("link", { name: "设置" }).click();
+  await page.getByText("高级信息").click();
+  await expect(page.getByText(ids.workspace, { exact: true })).toBeVisible();
+  await expect(page.getByText(ids.profile, { exact: true })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: /Workspace ID|Profile Draft ID/ })).toHaveCount(0);
   await page.getByRole("button", { name: "测试连接" }).click();
   await expect(page.getByText("成功", { exact: true })).toBeVisible();
   await expectStableLayout(page, testInfo.project.name === "mobile-390");
@@ -346,12 +385,12 @@ test("blocks canonical blank source navigation before the popup can reach the ne
   await popup.close();
 });
 
-test("shows the unconfigured empty state without API traffic", async ({ page }) => {
-  let apiRequests = 0;
-  page.on("request", (request) => {
-    if (new URL(request.url()).pathname.startsWith("/api/")) apiRequests += 1;
-  });
+test("shows first-run onboarding when setup discovery is empty", async ({ page }) => {
+  const fixture = await installApiFixture(page.context(), { setup: "empty" });
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "尚未配置 Workspace" })).toBeVisible();
-  expect(apiRequests).toBe(0);
+  await expect(page.getByRole("heading", { name: "创建你的情报雷达" })).toBeVisible();
+  expect(fixture.requests.map((request) => request.path).sort()).toEqual([
+    "/api/v1/setup/catalog",
+    "/api/v1/setup/state",
+  ]);
 });

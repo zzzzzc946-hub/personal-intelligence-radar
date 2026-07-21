@@ -361,6 +361,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/setup/bootstrap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bootstrap Setup */
+        post: operations["bootstrap_setup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/setup/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Setup Catalog */
+        get: operations["get_setup_catalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/setup/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Setup State */
+        get: operations["get_setup_state"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/trends/sources/{source_id}/fetch": {
         parameters: {
             query?: never;
@@ -450,6 +501,58 @@ export interface components {
             table_counts: {
                 [key: string]: number;
             };
+        };
+        /** BootstrapRequest */
+        BootstrapRequest: {
+            /** Custom Rss Urls */
+            custom_rss_urls?: string[];
+            /**
+             * Idempotency Key
+             * Format: uuid
+             */
+            idempotency_key: string;
+            /** Industry */
+            industry?: string | null;
+            /** Knowledge Path */
+            knowledge_path?: string | null;
+            /** Rss Catalog Keys */
+            rss_catalog_keys?: string[];
+            /** Workspace Name */
+            workspace_name: string;
+        };
+        /** BootstrapResponse */
+        BootstrapResponse: {
+            /** Completed Stages */
+            completed_stages: string[];
+            /** Indexed Count */
+            indexed_count: number;
+            /**
+             * Knowledge Source Id
+             * Format: uuid
+             */
+            knowledge_source_id: string;
+            /** Missing Count */
+            missing_count: number;
+            /**
+             * Profile Draft Id
+             * Format: uuid
+             */
+            profile_draft_id: string;
+            /** Ready */
+            ready: boolean;
+            /** Rss Source Ids */
+            rss_source_ids: string[];
+            /** Unchanged Count */
+            unchanged_count: number;
+            /** Unreadable Count */
+            unreadable_count: number;
+            /** Warnings */
+            warnings: string[];
+            /**
+             * Workspace Id
+             * Format: uuid
+             */
+            workspace_id: string;
         };
         /** BudgetPolicyResponse */
         BudgetPolicyResponse: {
@@ -702,6 +805,21 @@ export interface components {
             score_components: {
                 [key: string]: unknown;
             };
+        };
+        /** FreeFeedResponse */
+        FreeFeedResponse: {
+            /** Category */
+            category: string;
+            /** Enabled By Default */
+            enabled_by_default: boolean;
+            /** Key */
+            key: string;
+            /** Language */
+            language: string;
+            /** Name */
+            name: string;
+            /** Url */
+            url: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1160,6 +1278,33 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** SetupStateResponse */
+        SetupStateResponse: {
+            /** Api Version */
+            api_version: string;
+            /** Database Revision */
+            database_revision: string | null;
+            /** Paid Providers Enabled */
+            paid_providers_enabled: boolean;
+            /** Ready */
+            ready: boolean;
+            /** Workspaces */
+            workspaces: components["schemas"]["WorkspaceSetupResponse"][];
+        };
+        /** SourceSummaryResponse */
+        SourceSummaryResponse: {
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+        };
         /** SyncResponse */
         SyncResponse: {
             /** Indexed Count */
@@ -1296,6 +1441,32 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** WorkspaceSetupResponse */
+        WorkspaceSetupResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Industry */
+            industry: string | null;
+            /** Knowledge Sources */
+            knowledge_sources: components["schemas"]["SourceSummaryResponse"][];
+            /** Name */
+            name: string;
+            /** Needs Profile */
+            needs_profile: boolean;
+            /** Needs Sources */
+            needs_sources: boolean;
+            /** Platform Sources */
+            platform_sources: components["schemas"]["SourceSummaryResponse"][];
+            /** Profile Draft Id */
+            profile_draft_id: string | null;
+            /** Ready */
+            ready: boolean;
+            /** Rss Sources */
+            rss_sources: components["schemas"]["SourceSummaryResponse"][];
         };
     };
     responses: never;
@@ -1915,6 +2086,79 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TikHubHealthResponse"];
+                };
+            };
+        };
+    };
+    bootstrap_setup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BootstrapRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BootstrapResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_setup_catalog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FreeFeedResponse"][];
+                };
+            };
+        };
+    };
+    get_setup_state: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupStateResponse"];
                 };
             };
         };
