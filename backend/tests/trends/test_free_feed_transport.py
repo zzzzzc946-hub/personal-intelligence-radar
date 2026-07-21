@@ -58,6 +58,11 @@ def test_fetcher_binds_public_dns_answer_to_the_connection() -> None:
         ("https://feeds.example/feed.xml#part", {}, "invalid_url"),
         ("https://feeds.example/feed.xml", {"feeds.example": ("127.0.0.1",)}, "unsafe_address"),
         ("https://feeds.example/feed.xml", {"feeds.example": ("10.0.0.1",)}, "unsafe_address"),
+        (
+            "https://feeds.example/feed.xml",
+            {"feeds.example": ("8.8.8.8", "10.0.0.1")},
+            "unsafe_address",
+        ),
     ],
 )
 def test_fetcher_rejects_invalid_urls_and_non_global_addresses(

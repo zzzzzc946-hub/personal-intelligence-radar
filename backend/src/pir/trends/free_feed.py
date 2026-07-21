@@ -145,6 +145,7 @@ class SafeFeedFetcher:
         host = urlsplit(url).hostname
         if host is None:
             raise FreeFeedFetchError("invalid_url")
+        addresses = []
         for address in self._resolver.resolve(host):
             try:
                 parsed = ipaddress.ip_address(address)
@@ -152,8 +153,10 @@ class SafeFeedFetcher:
                 raise FreeFeedFetchError("dns_error") from exc
             if not parsed.is_global:
                 raise FreeFeedFetchError("unsafe_address")
-            return str(parsed)
-        raise FreeFeedFetchError("dns_error")
+            addresses.append(str(parsed))
+        if not addresses:
+            raise FreeFeedFetchError("dns_error")
+        return addresses[0]
 
     @staticmethod
     def _normalize_url(value: str) -> str:
