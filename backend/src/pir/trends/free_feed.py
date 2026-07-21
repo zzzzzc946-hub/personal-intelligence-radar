@@ -41,6 +41,8 @@ class _HTTPSResponse(Protocol):
 
 
 class _HTTPSConnection(Protocol):
+    def set_timeout(self, timeout_seconds: float) -> None: ...
+
     def request(self, method: str, url: str, *, headers: Mapping[str, str]) -> None: ...
 
     def getresponse(self) -> _HTTPSResponse: ...
@@ -94,6 +96,11 @@ class _BoundHTTPSConnection(http.client.HTTPSConnection):
         self.sock = self._ssl_context.wrap_socket(sock, server_hostname=self._server_hostname)
         self.sock.settimeout(self._deadline.remaining())
 
+    def set_timeout(self, timeout_seconds: float) -> None:
+        self.timeout = timeout_seconds
+        if self.sock is not None:
+            self.sock.settimeout(timeout_seconds)
+
 
 class TlsBoundTransport:
     def __init__(
@@ -118,13 +125,13 @@ class TlsBoundTransport:
         deadline = _Deadline(self._clock, timeout_seconds)
         connection = self._connection_factory(host, address, deadline)
         try:
-            deadline.remaining()
+            connection.set_timeout(deadline.remaining())
             connection.request(
                 "GET",
                 target,
                 headers={"Accept": "application/rss+xml, application/atom+xml"},
             )
-            deadline.remaining()
+            connection.set_timeout(deadline.remaining())
             response = connection.getresponse()
             deadline.remaining()
             content_length = response.getheader("Content-Length")
@@ -133,7 +140,7 @@ class TlsBoundTransport:
             chunks: list[bytes] = []
             size = 0
             while True:
-                deadline.remaining()
+                connection.set_timeout(deadline.remaining())
                 chunk = response.read(min(65_536, self._response_size_limit + 1 - size))
                 deadline.remaining()
                 if not chunk:
@@ -214,7 +221,15 @@ class SafeFeedFetcher:
                 parsed = ipaddress.ip_address(address)
             except ValueError as exc:
                 raise FreeFeedFetchError("dns_error") from exc
-            if not parsed.is_global:
+            if (
+                not parsed.is_global
+                or parsed.is_loopback
+                or parsed.is_private
+                or parsed.is_link_local
+                or parsed.is_multicast
+                or parsed.is_unspecified
+                or parsed.is_reserved
+            ):
                 raise FreeFeedFetchError("unsafe_address")
             addresses.append(str(parsed))
         if not addresses:

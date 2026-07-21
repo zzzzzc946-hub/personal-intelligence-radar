@@ -60,6 +60,12 @@ def test_fetcher_binds_public_dns_answer_to_the_connection() -> None:
         ("https://feeds.example/feed.xml", {"feeds.example": ("10.0.0.1",)}, "unsafe_address"),
         (
             "https://feeds.example/feed.xml",
+            {"feeds.example": ("239.255.255.250",)},
+            "unsafe_address",
+        ),
+        ("https://feeds.example/feed.xml", {"feeds.example": ("ff02::1",)}, "unsafe_address"),
+        (
+            "https://feeds.example/feed.xml",
             {"feeds.example": ("8.8.8.8", "10.0.0.1")},
             "unsafe_address",
         ),
@@ -169,6 +175,19 @@ def test_tls_transport_enforces_its_total_deadline_after_each_body_read() -> Non
     assert error.value.error_code == "timeout"
 
 
+def test_tls_transport_updates_socket_timeout_before_each_blocking_phase() -> None:
+    clock = _Clock()
+    connection = _SlowConnection(clock, after_request=9)
+    transport = TlsBoundTransport(
+        clock=clock,
+        connection_factory=lambda _host, _address, _deadline: connection,
+    )
+
+    transport.get("https://feeds.example/feed.xml", "8.8.8.8", timeout_seconds=10)
+
+    assert connection.timeouts == [10, 1, 1, 1]
+
+
 def test_fetcher_preserves_brackets_for_a_global_ipv6_literal() -> None:
     transport = _Transport(
         {
@@ -201,6 +220,10 @@ class _SlowConnection:
         self._after_request = after_request
         self._after_read = after_read
         self._response = _SlowResponse(clock, after_read)
+        self.timeouts: list[float] = []
+
+    def set_timeout(self, timeout_seconds: float) -> None:
+        self.timeouts.append(timeout_seconds)
 
     def request(self, *_: object, **__: object) -> None:
         self._clock.value += self._after_request

@@ -108,6 +108,22 @@ it("asks the user to choose when multiple workspaces exist", async () => {
   expect(readSettings().rssSourceIds).toEqual([]);
 });
 
+it("refreshes persisted multi-workspace RSS source availability", async () => {
+  const selected = workspace(ids.secondWorkspace, "品牌观察", ids.secondProfile);
+  selected.rss_sources = [];
+  localStorage.setItem(WORKBENCH_SETTINGS_KEY, JSON.stringify({
+    workspaceId: ids.secondWorkspace,
+    profileDraftId: ids.secondProfile,
+    knowledgeSourceId: ids.knowledge,
+  }));
+  mockSetupState(state([workspace(), selected]));
+
+  renderWorkbench(<SetupGate><div>工作台</div></SetupGate>);
+
+  expect(await screen.findByText("工作台")).toBeVisible();
+  await waitFor(() => expect(readSettings().rssSourceIds).toEqual([]));
+});
+
 it("opens a partial workspace from the chooser instead of mixing both surfaces", async () => {
   mockSetupState(state([
     workspace(),

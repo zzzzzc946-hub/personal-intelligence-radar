@@ -149,6 +149,10 @@ def fetch_free_feeds(
     session: Session = session_dependency,
 ) -> FreeFeedFetchResponse:
     require_loopback_free_feeds(request)
+    key = f"free_feed.fetch:{payload.workspace_id}:{payload.idempotency_key}"
+    job = session.scalar(select(JobModel).where(JobModel.idempotency_key == key))
+    if job is not None and job.status != "pending":
+        return _free_feed_response(job)
     sources = list(
         session.scalars(
             select(TrendSourceModel).where(
@@ -161,8 +165,6 @@ def fetch_free_feeds(
     )
     if not sources:
         raise HTTPException(status_code=404, detail="no enabled RSS sources for workspace")
-    key = f"free_feed.fetch:{payload.workspace_id}:{payload.idempotency_key}"
-    job = session.scalar(select(JobModel).where(JobModel.idempotency_key == key))
     if job is None:
         job = JobModel(
             workspace_id=payload.workspace_id,
@@ -172,8 +174,6 @@ def fetch_free_feeds(
         )
         session.add(job)
         session.commit()
-    if job.status not in {"pending", "running"}:
-        return _free_feed_response(job)
     session_factory = build_session_factory(request.app.state.engine)
     fetcher = getattr(request.app.state, "free_feed_fetcher", None) or SafeFeedFetcher()
     handler = FreeFeedJobHandler(session_factory, fetcher)
