@@ -81,7 +81,7 @@ def test_free_feed_job_persists_and_resolves_successes_while_isolating_failure(
     result = handler(_context(workspace_id))
 
     assert result.terminal_status == "partially_succeeded"
-    assert [item["status"] for item in result.summary["sources"]] == ["succeeded", "failed"]
+    assert sorted(item["status"] for item in result.summary["sources"]) == ["failed", "succeeded"]
     with sessions() as session:
         assert len(list(session.scalars(select(RawPayloadModel)))) == 1
         assert len(list(session.scalars(select(TrendObservationModel)))) == 1

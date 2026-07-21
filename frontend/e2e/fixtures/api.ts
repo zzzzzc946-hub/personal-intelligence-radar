@@ -246,8 +246,23 @@ export async function installApiFixture(
       operation_id: ids.job,
       status: "partially_succeeded",
       sources: [
-        { source_id: ids.source, name: "BBC World", status: "succeeded" },
-        { source_id: ids.operation, name: "TechCrunch", status: "failed", error_code: "timeout" },
+        {
+          source_id: ids.source,
+          name: "BBC World",
+          status: "succeeded",
+          inserted_count: 1,
+          duplicate_count: 0,
+          warning_count: 0,
+        },
+        {
+          source_id: ids.operation,
+          name: "TechCrunch",
+          status: "failed",
+          inserted_count: 0,
+          duplicate_count: 0,
+          warning_count: 0,
+          error_code: "timeout",
+        },
       ],
     } satisfies components["schemas"]["FreeFeedFetchResponse"]);
     if (url.pathname === "/api/v1/intelligence/radar") return json(route, radar.map((item) => item.entity_id === ids.entity ? { ...item, feedback_state: feedbackState } : item));
