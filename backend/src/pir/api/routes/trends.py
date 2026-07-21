@@ -1,6 +1,7 @@
+import ipaddress
 import uuid
 from datetime import UTC, datetime
-from typing import Literal
+from typing import Literal, cast
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
@@ -9,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from pir.api.dependencies import get_session
 from pir.core.contracts import ProviderResult, UtcDatetime
+from pir.core.settings import Settings
 from pir.db import build_session_factory
 from pir.db.models import JobModel
 from pir.operations.scheduler import Scheduler
@@ -20,6 +22,22 @@ from pir.trends.ranking import RankPoint, rank_history
 
 router = APIRouter(prefix="/trends", tags=["trends"])
 session_dependency = Depends(get_session)
+
+
+def require_loopback_free_feeds(request: Request) -> None:
+    settings = cast(Settings, request.app.state.settings)
+    host = settings.app_host.strip().lower()
+    try:
+        bind_is_loopback = host == "localhost" or ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        bind_is_loopback = False
+    client_host = request.client.host if request.client is not None else ""
+    try:
+        client_is_loopback = ipaddress.ip_address(client_host).is_loopback
+    except ValueError:
+        client_is_loopback = False
+    if not bind_is_loopback or not client_is_loopback:
+        raise HTTPException(status_code=403, detail="free feed API requires loopback bind")
 
 
 class TrendFetchResponse(BaseModel):
@@ -130,6 +148,7 @@ def fetch_free_feeds(
     request: Request,
     session: Session = session_dependency,
 ) -> FreeFeedFetchResponse:
+    require_loopback_free_feeds(request)
     sources = list(
         session.scalars(
             select(TrendSourceModel).where(

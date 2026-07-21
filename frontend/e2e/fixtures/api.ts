@@ -242,6 +242,14 @@ export async function installApiFixture(
       } satisfies components["schemas"]["BootstrapResponse"]);
     }
     if (url.pathname === "/api/v1/health") return json(route, { application: "ok", database: "ok", status: "ok" } satisfies components["schemas"]["HealthResponse"]);
+    if (url.pathname === "/api/v1/trends/free-feeds/fetch") return json(route, {
+      operation_id: ids.job,
+      status: "partially_succeeded",
+      sources: [
+        { source_id: ids.source, name: "BBC World", status: "succeeded" },
+        { source_id: ids.operation, name: "TechCrunch", status: "failed", error_code: "timeout" },
+      ],
+    } satisfies components["schemas"]["FreeFeedFetchResponse"]);
     if (url.pathname === "/api/v1/intelligence/radar") return json(route, radar.map((item) => item.entity_id === ids.entity ? { ...item, feedback_state: feedbackState } : item));
     if (url.pathname.endsWith(`/${ids.partialEntity}/evidence`)) return json(route, { detail: "Fixture detail endpoint unavailable" }, 503);
     if (url.pathname.endsWith(`/${ids.entity}/evidence`)) return json(route, [{ id: ids.evidence, raw_payload_id: ids.operation, provider: "local-fixture", source_external_id: "source-001", candidate_kind: "content", field_values: { title: "verified" }, observed_at: "2026-07-20T03:00:00Z" }] satisfies components["schemas"]["EvidenceResponse"][]);
