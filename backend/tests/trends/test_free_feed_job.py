@@ -39,7 +39,9 @@ def _context(workspace_id: uuid.UUID) -> JobContext:
     )
 
 
-def test_free_feed_job_persists_and_resolves_successes_while_isolating_failure(tmp_path: Path) -> None:
+def test_free_feed_job_persists_and_resolves_successes_while_isolating_failure(
+    tmp_path: Path,
+) -> None:
     engine = build_engine(f"sqlite:///{tmp_path / 'free-feed.db'}")
     Base.metadata.create_all(engine)
     sessions = build_session_factory(engine)
@@ -48,17 +50,31 @@ def test_free_feed_job_persists_and_resolves_successes_while_isolating_failure(t
         session.add(WorkspaceModel(id=workspace_id, name="free feeds"))
         session.add_all(
             [
-                TrendSourceModel(workspace_id=workspace_id, provider="rss", source_key="one", source_kind="feed", config_json={"name": "One", "endpoint": "https://one.test/feed"}),
-                TrendSourceModel(workspace_id=workspace_id, provider="rss", source_key="two", source_kind="feed", config_json={"name": "Two", "endpoint": "https://two.test/feed"}),
+                TrendSourceModel(
+                    workspace_id=workspace_id,
+                    provider="rss",
+                    source_key="one",
+                    source_kind="feed",
+                    config_json={"name": "One", "endpoint": "https://one.test/feed"},
+                ),
+                TrendSourceModel(
+                    workspace_id=workspace_id,
+                    provider="rss",
+                    source_key="two",
+                    source_kind="feed",
+                    config_json={"name": "Two", "endpoint": "https://two.test/feed"},
+                ),
             ]
         )
         session.commit()
     handler = FreeFeedJobHandler(
         sessions,
-        _Fetcher({
-            "https://one.test/feed": b"<rss><channel><item><guid>one</guid><title>Free signal</title><link>https://one.test/item</link></item></channel></rss>",
-            "https://two.test/feed": FreeFeedFetchError("timeout"),
-        }),
+        _Fetcher(
+            {
+                "https://one.test/feed": b"<rss><channel><item><guid>one</guid><title>Free signal</title><link>https://one.test/item</link></item></channel></rss>",
+                "https://two.test/feed": FreeFeedFetchError("timeout"),
+            }
+        ),
         clock=lambda: datetime(2026, 7, 21, 10, tzinfo=UTC),
     )
 
@@ -80,10 +96,18 @@ def test_free_feed_job_raises_when_every_source_fails(tmp_path: Path) -> None:
     workspace_id = uuid.uuid4()
     with sessions() as session:
         session.add(WorkspaceModel(id=workspace_id, name="free feeds"))
-        session.add(TrendSourceModel(workspace_id=workspace_id, provider="rss", source_key="one", source_kind="feed", config_json={"endpoint": "https://one.test/feed"}))
+        session.add(
+            TrendSourceModel(
+                workspace_id=workspace_id,
+                provider="rss",
+                source_key="one",
+                source_kind="feed",
+                config_json={"endpoint": "https://one.test/feed"},
+            )
+        )
         session.commit()
 
     with pytest.raises(JobExecutionError, match="all enabled"):
-        FreeFeedJobHandler(sessions, _Fetcher({"https://one.test/feed": FreeFeedFetchError("timeout")}))(
-            _context(workspace_id)
-        )
+        FreeFeedJobHandler(
+            sessions, _Fetcher({"https://one.test/feed": FreeFeedFetchError("timeout")})
+        )(_context(workspace_id))

@@ -65,7 +65,12 @@ class FreeFeedJobHandler:
         name = source.config_json.get("name", source.source_key)
         endpoint = source.config_json.get("endpoint")
         if not isinstance(endpoint, str):
-            return {"source_id": str(source.id), "name": name, "status": "failed", "error_code": "invalid_source"}
+            return {
+                "source_id": str(source.id),
+                "name": name,
+                "status": "failed",
+                "error_code": "invalid_source",
+            }
         try:
             content = self._fetcher.fetch(endpoint)
             result = self._parse(source, context, content)
@@ -95,17 +100,21 @@ class FreeFeedJobHandler:
                 "error_code": getattr(exc, "error_code", "invalid_feed"),
             }
 
-    def _parse(self, source: TrendSourceModel, context: JobContext, content: bytes) -> ProviderResult:
+    def _parse(
+        self, source: TrendSourceModel, context: JobContext, content: bytes
+    ) -> ProviderResult:
         collected_at = self._clock()
         root = ElementTree.fromstring(content)
         candidates = []
         warnings: list[str] = []
-        entries = [element for element in root.iter() if _local_name(element.tag) in {"item", "entry"}][
-            :50
-        ]
+        entries = [
+            element for element in root.iter() if _local_name(element.tag) in {"item", "entry"}
+        ][:50]
         for index, entry in enumerate(entries, start=1):
             try:
-                candidates.append(RSSAdapter._map_entry(entry, source.source_key, index, collected_at))
+                candidates.append(
+                    RSSAdapter._map_entry(entry, source.source_key, index, collected_at)
+                )
             except ValueError as exc:
                 warnings.append(f"item[{index - 1}]:{exc}")
         return ProviderResult(
@@ -115,7 +124,11 @@ class FreeFeedJobHandler:
                 capability="feed-poll",
                 schema_version="rss-atom-v1",
                 collected_at=collected_at,
-                parameters_summary={"source_key": source.source_key, "workspace_id": str(context.workspace_id), "limit": 50},
+                parameters_summary={
+                    "source_key": source.source_key,
+                    "workspace_id": str(context.workspace_id),
+                    "limit": 50,
+                },
                 raw_payload_reference=f"rss://{source.source_key}/job/{context.job_id}",
             ),
             candidates=candidates,
