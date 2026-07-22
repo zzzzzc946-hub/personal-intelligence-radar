@@ -79,10 +79,10 @@ def test_operation_logger_redacts_secrets_payload_bodies_and_private_paths(
             provider_api_key="provider-secret-key",
             nested={"authorization": "Bearer secret-token"},
             raw_payload_body={"private": "raw-secret"},
-            output_path=Path("/Users/chen.zip/Documents/private/output.json"),
+            output_path=Path("/Users/example/Documents/private/output.json"),
             message=(
                 "api_key=message-secret Bearer bearer-secret failed at "
-                "/Users/chen.zip/Documents/private/source.json"
+                "/Users/example/Documents/private/source.json"
             ),
         )
 
@@ -98,4 +98,4 @@ def test_operation_logger_redacts_secrets_payload_bodies_and_private_paths(
     assert "bearer-secret" not in serialized
     assert "secret-token" not in serialized
     assert "raw-secret" not in serialized
-    assert "/Users/chen.zip" not in serialized
+    assert "/Users/example" not in serialized
