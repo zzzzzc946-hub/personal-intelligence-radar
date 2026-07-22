@@ -6,7 +6,7 @@ from pir import __version__
 from pir.core.settings import Settings
 from pir.main import create_app
 
-RELEASE_VERSION = "0.1.0"
+RELEASE_VERSION = "0.1.1"
 
 
 def test_release_version_is_consistent_across_distribution_and_api_surfaces() -> None:
@@ -32,7 +32,7 @@ def test_release_version_is_consistent_across_distribution_and_api_surfaces() ->
     assert versions == {surface: RELEASE_VERSION for surface in versions}
 
 
-def test_changelog_has_dated_v0_1_0_release_section() -> None:
+def test_changelog_has_dated_v0_1_1_release_section() -> None:
     changelog = Path("CHANGELOG.md").read_text(encoding="utf-8")
 
-    assert "## [Unreleased]\n\n## [0.1.0] - 2026-07-22" in changelog
+    assert "## [Unreleased]\n\n## [0.1.1] - 2026-07-23" in changelog

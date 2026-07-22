@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-07-23
+
+### Fixed
+
+- Rebuilt the local web workbench package so Vite index-referenced JavaScript
+  and CSS assets are included in release wheels and clean installs no longer
+  fall back to JSON responses for static assets.
+
 ## [0.1.0] - 2026-07-22
 
 ### Added

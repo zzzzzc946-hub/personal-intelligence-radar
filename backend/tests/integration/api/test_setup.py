@@ -40,7 +40,7 @@ def test_setup_api_exposes_catalog_and_empty_state_without_external_work(tmp_pat
     assert all(item["enabled_by_default"] is False for item in catalog_response.json())
     assert state_response.status_code == 200
     assert state_response.json() == {
-        "api_version": "0.1.0",
+        "api_version": "0.1.1",
         "database_revision": "0007_intelligence_resolution",
         "paid_providers_enabled": False,
         "ready": False,
