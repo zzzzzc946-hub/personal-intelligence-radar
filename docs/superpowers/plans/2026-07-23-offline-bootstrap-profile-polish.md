@@ -127,7 +127,10 @@ Run: `git add backend/src/pir/knowledge/profile.py backend/tests/knowledge/test_
 **Files:**
 - Create: `frontend/public/favicon.svg`
 - Modify: `frontend/index.html:3-9`
-- Modify: `backend/tests/release/test_runtime.py`
+- Modify: `scripts/verify_clean_install.py`
+- Modify: `scripts/audit_release_artifacts.py`
+- Modify: `backend/tests/release/test_clean_install.py`
+- Modify: `backend/tests/release/test_artifacts.py`
 
 **Interfaces:**
 - Consumes: Vite public assets and `frontend/index.html`
@@ -135,19 +138,16 @@ Run: `git add backend/src/pir/knowledge/profile.py backend/tests/knowledge/test_
 
 - [ ] **Step 1: Write a failing test**
 
-```python
-def test_packaged_workbench_includes_referenced_favicon(...) -> None:
-    assert 'href="/favicon.svg"' in client.get("/").text
-    response = client.get("/favicon.svg")
-    assert response.status_code == 200
-    assert response.headers["content-type"].startswith("image/svg+xml")
-```
+Add a clean-install fixture whose index contains `rel="icon" href="/favicon.svg"`
+and assert that the verifier requests the icon with `image/svg+xml`. Add an
+artifact fixture whose wheel index references the icon but omits its file, then
+assert the audit reports `pir/web/favicon.svg` missing.
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `UV_CACHE_DIR=/tmp/pir-uv-cache uv run pytest backend/tests/release/test_runtime.py -q -W error`
+Run: `UV_CACHE_DIR=/tmp/pir-uv-cache uv run pytest backend/tests/release/test_clean_install.py backend/tests/release/test_artifacts.py -q -W error`
 
-Expected: favicon reference and public asset are absent.
+Expected: existing reference parsers ignore the icon and both assertions fail.
 
 - [ ] **Step 3: Add the public asset and index reference**
 
@@ -156,7 +156,7 @@ Create a small ASCII-only `frontend/public/favicon.svg` with a PIR mark and add
 
 - [ ] **Step 4: Run build and test to verify they pass**
 
-Run: `pnpm --dir frontend build && UV_CACHE_DIR=/tmp/pir-uv-cache uv run pytest backend/tests/release/test_runtime.py -q -W error`
+Run: `pnpm --dir frontend build && UV_CACHE_DIR=/tmp/pir-uv-cache uv run pytest backend/tests/release/test_clean_install.py backend/tests/release/test_artifacts.py -q -W error`
 
 Expected: Vite emits `favicon.svg` and the selected release runtime tests pass.
 
