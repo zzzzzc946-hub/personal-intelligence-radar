@@ -86,6 +86,30 @@ def test_bootstrap_is_idempotent_and_never_calls_external_transport(
     assert profile_path.stat().st_mtime_ns == first_mtime
 
 
+def test_bootstrap_accepts_markdown_only_workspace_without_rss(tmp_path: Path) -> None:
+    data_dir = tmp_path / "data"
+    with _session() as session:
+        first = bootstrap_workspace(
+            session,
+            _request(rss_catalog_keys=(), custom_rss_urls=()),
+            data_dir=data_dir,
+        )
+        second = bootstrap_workspace(
+            session,
+            _request(rss_catalog_keys=(), custom_rss_urls=()),
+            data_dir=data_dir,
+        )
+        state = load_setup_state(session, api_version="0.1.1")
+
+        assert first.rss_source_ids == ()
+        assert second.rss_source_ids == ()
+        assert first.ready is True
+        assert second.ready is True
+        assert _count(session, TrendSourceModel) == 0
+        assert state.workspaces[0].ready is True
+        assert state.workspaces[0].needs_sources is False
+
+
 def test_bootstrap_never_writes_user_markdown(tmp_path: Path) -> None:
     profile_path = tmp_path / "user-profile.md"
     profile_path.write_text("# Profile\n\n## keywords\n\n- local-first\n", encoding="utf-8")
@@ -230,7 +254,7 @@ def test_bootstrap_recovers_after_durable_partial_failure(
         partial = load_setup_state(session, api_version="0.1.0")
         assert len(partial.workspaces) == 1
         assert partial.workspaces[0].needs_profile is True
-        assert partial.workspaces[0].needs_sources is True
+        assert partial.workspaces[0].needs_sources is False
 
         recovered = bootstrap_workspace(session, _request(), data_dir=tmp_path / "data")
         assert recovered.ready is True

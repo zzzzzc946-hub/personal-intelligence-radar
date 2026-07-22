@@ -161,8 +161,6 @@ def _validate_feeds(request: BootstrapInput) -> tuple[_ValidatedFeed, ...]:
             )
         )
     deduplicated = {feed.url: feed for feed in feeds}
-    if not deduplicated:
-        raise BootstrapValidationError("sources", "at least one RSS source is required")
     return tuple(deduplicated[url] for url in sorted(deduplicated))
 
 
