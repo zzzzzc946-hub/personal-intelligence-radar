@@ -1,7 +1,7 @@
 {
   "name": "pir-local-web-workbench",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "scripts": {
     "api:generate": "cd .. && UV_CACHE_DIR=/tmp/pir-uv-cache uv run python frontend/scripts/export-openapi.py && cd frontend && openapi-typescript openapi.json -o src/api/schema.d.ts",

@@ -55,14 +55,14 @@ def write_valid_sdist(path: Path, extra: dict[str, str] | None = None) -> None:
             "backend/src/pir/migrations/versions/0007_intelligence_resolution.py",
             "frontend/pnpm-lock.yaml",
         ):
-            add_text_member(archive, f"pir-0.1.0/{name}", "")
+            add_text_member(archive, f"pir-0.1.1/{name}", "")
         for name, content in (extra or {}).items():
-            add_text_member(archive, f"pir-0.1.0/{name}", content)
+            add_text_member(archive, f"pir-0.1.1/{name}", content)
 
 
 def test_audit_requires_migrations_and_web_index(tmp_path: Path) -> None:
-    wheel = tmp_path / "pir-0.1.0-py3-none-any.whl"
-    source = tmp_path / "pir-0.1.0.tar.gz"
+    wheel = tmp_path / "pir-0.1.1-py3-none-any.whl"
+    source = tmp_path / "pir-0.1.1.tar.gz"
     with ZipFile(wheel, "w") as archive:
         archive.writestr("pir/__init__.py", "")
     write_valid_sdist(source)
@@ -73,8 +73,8 @@ def test_audit_requires_migrations_and_web_index(tmp_path: Path) -> None:
 
 
 def test_audit_requires_index_referenced_vite_assets_in_wheel(tmp_path: Path) -> None:
-    wheel = tmp_path / "pir-0.1.0-py3-none-any.whl"
-    source = tmp_path / "pir-0.1.0.tar.gz"
+    wheel = tmp_path / "pir-0.1.1-py3-none-any.whl"
+    source = tmp_path / "pir-0.1.1.tar.gz"
     write_wheel_with_vite_index(wheel, {"assets/index-BHh7x3mA.js": "console.log('ok')"})
     write_valid_sdist(source)
 
@@ -85,8 +85,8 @@ def test_audit_requires_index_referenced_vite_assets_in_wheel(tmp_path: Path) ->
 
 
 def test_audit_requires_exactly_one_wheel_and_sdist(tmp_path: Path) -> None:
-    wheel = tmp_path / "pir-0.1.0-py3-none-any.whl"
-    source = tmp_path / "pir-0.1.0.tar.gz"
+    wheel = tmp_path / "pir-0.1.1-py3-none-any.whl"
+    source = tmp_path / "pir-0.1.1.tar.gz"
     write_valid_wheel(wheel)
     write_valid_sdist(source)
 
@@ -97,8 +97,8 @@ def test_audit_requires_exactly_one_wheel_and_sdist(tmp_path: Path) -> None:
 
 
 def test_audit_rejects_private_and_generated_members(tmp_path: Path) -> None:
-    wheel = tmp_path / "pir-0.1.0-py3-none-any.whl"
-    source = tmp_path / "pir-0.1.0.tar.gz"
+    wheel = tmp_path / "pir-0.1.1-py3-none-any.whl"
+    source = tmp_path / "pir-0.1.1.tar.gz"
     write_valid_wheel(wheel)
     write_valid_sdist(source, {".codex/session.json": "private"})
 
@@ -106,8 +106,8 @@ def test_audit_rejects_private_and_generated_members(tmp_path: Path) -> None:
 
 
 def test_audit_rejects_private_paths_in_wheel_content(tmp_path: Path) -> None:
-    wheel = tmp_path / "pir-0.1.0-py3-none-any.whl"
-    source = tmp_path / "pir-0.1.0.tar.gz"
+    wheel = tmp_path / "pir-0.1.1-py3-none-any.whl"
+    source = tmp_path / "pir-0.1.1.tar.gz"
     write_valid_sdist(source)
     with ZipFile(wheel, "w") as archive:
         archive.writestr("pir/migrations/versions/0007_intelligence_resolution.py", "")
@@ -117,8 +117,8 @@ def test_audit_rejects_private_paths_in_wheel_content(tmp_path: Path) -> None:
 
 
 def test_audit_rejects_private_paths_in_sdist_content(tmp_path: Path) -> None:
-    wheel = tmp_path / "pir-0.1.0-py3-none-any.whl"
-    source = tmp_path / "pir-0.1.0.tar.gz"
+    wheel = tmp_path / "pir-0.1.1-py3-none-any.whl"
+    source = tmp_path / "pir-0.1.1.tar.gz"
     write_valid_wheel(wheel)
     write_valid_sdist(source, {"notes.txt": "path=/Users/private"})
 
