@@ -4,10 +4,10 @@ Last updated: 2026-07-22
 
 ## Immediate Gate
 
-1. Review the public repository and green CI run at
-   `zzzzzc946-hub/personal-intelligence-radar` / `7096919`.
-2. Explicitly approve a GitHub Release with the reviewed sdist/wheel; do not
-   upload to PyPI without a separate decision.
+1. Complete one meaningful, non-sensitive real Markdown source acceptance run
+   against the published V0.1 workflow.
+2. Keep GitHub Release `v0.1.0` as the public install source; do not upload to
+   PyPI without a separate decision.
 3. Replace the public README acceptance source with one small, meaningful,
    non-sensitive user knowledge source for V0.1 configuration acceptance.
 4. Decide whether V0.1 formally accepts direct NewsNow/RSS without a real

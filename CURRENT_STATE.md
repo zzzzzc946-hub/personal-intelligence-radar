@@ -4,7 +4,7 @@ Last updated: 2026-07-22
 
 ## Status
 
-`Phase 0 public repository pushed; CI green; reviewed GitHub Release is next`
+`Phase 0 v0.1.0 public GitHub Release published; real daily-use acceptance is next`
 
 A runnable local backend and Web workbench baseline now exists. No external
 paid calls, purchases, cloud resources, or API credits have been created by
@@ -82,8 +82,13 @@ this project.
   artifact glob; both fixes were reviewed and merged. CI run `29916607662` is
   green: backend tests, Ruff, format, mypy, frontend tests/lint/typecheck/build,
   OpenAPI drift, `uv build`, release artifact audit, and source-free clean install
-  all passed. No tag, GitHub Release, PyPI upload, credential read, paid call, or
-  cloud resource has been created.
+  all passed. Before the later V0.1.0 release, no tag, GitHub Release, PyPI upload,
+  credential read, paid call, or cloud resource had been created.
+- Published the public GitHub Release `v0.1.0` from annotated tag
+  `v0.1.0` at `f70b10223920fa396fac9fe605abf79fb44d45d4`. The release contains
+  the audited wheel, sdist, and `SHA256SUMS`; its source and assets remain
+  GitHub-only, with no PyPI upload. The release verification confirmed the tag
+  target, public non-draft/non-prerelease visibility, and matching asset digests.
 
 ## Active Workstream Evidence
 
