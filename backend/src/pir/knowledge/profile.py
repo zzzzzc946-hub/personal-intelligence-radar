@@ -15,6 +15,13 @@ from pir.knowledge.models import (
 )
 
 PROFILE_FIELDS = ("industry", "audience", "goals", "keywords", "exclusions")
+PROFILE_FIELD_ALIASES = {
+    "industry": frozenset({"industry", "行业"}),
+    "audience": frozenset({"audience", "受众"}),
+    "goals": frozenset({"goals", "目标"}),
+    "keywords": frozenset({"keywords", "关键词"}),
+    "exclusions": frozenset({"exclusions", "排除项"}),
+}
 LIST_PREFIX_RE = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s*")
 
 
@@ -63,6 +70,15 @@ def _source_ids_for_draft(draft: ProfileDraftModel) -> list[uuid.UUID]:
     return [uuid.UUID(str(source_id)) for source_id in raw_source_ids]
 
 
+def _profile_field_for_heading(heading_path: str) -> str:
+    for part in heading_path.split(" > "):
+        normalized = part.strip().casefold()
+        for field, aliases in PROFILE_FIELD_ALIASES.items():
+            if normalized in aliases:
+                return field
+    return ""
+
+
 def _validate_sources(
     session: Session,
     workspace_id: uuid.UUID,
@@ -109,14 +125,7 @@ def build_profile_draft(
         )
     ).all()
     for chunk, document in rows:
-        section = next(
-            (
-                part.strip().casefold()
-                for part in chunk.heading_path.split(" > ")
-                if part.strip().casefold() in PROFILE_FIELDS
-            ),
-            "",
-        )
+        section = _profile_field_for_heading(chunk.heading_path)
         if section not in PROFILE_FIELDS:
             continue
         profile[section].extend(_normalize_values(chunk.content))

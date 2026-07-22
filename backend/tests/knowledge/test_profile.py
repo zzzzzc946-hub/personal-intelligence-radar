@@ -96,6 +96,36 @@ def test_build_and_confirm_profile_draft_is_source_hash_bound(tmp_path: Path) ->
     assert source_path.read_bytes() == before_confirmation
 
 
+def test_build_profile_draft_accepts_explicit_chinese_heading_aliases(tmp_path: Path) -> None:
+    root = tmp_path / "knowledge"
+    root.mkdir()
+    source_path = root / "profile.md"
+    source_path.write_text(
+        """# 项目
+
+## 行业
+- AI
+
+## 目标
+- 发布
+
+## 关键词
+- local-first
+""",
+        encoding="utf-8",
+    )
+    session, workspace, source = _session_for_profile(tmp_path, root)
+    sync_source(session, source.id)
+
+    draft = build_profile_draft(session, workspace.id, [source.id])
+
+    assert draft.profile_json["industry"] == ["AI"]
+    assert draft.profile_json["goals"] == ["发布"]
+    assert draft.profile_json["keywords"] == ["local-first"]
+    assert draft.profile_json["audience"] == []
+    assert draft.profile_json["exclusions"] == []
+
+
 def test_confirm_profile_draft_rejects_stale_indexed_sources(tmp_path: Path) -> None:
     root = tmp_path / "knowledge"
     root.mkdir()
