@@ -1,6 +1,7 @@
 import argparse
 import tarfile
 from collections.abc import Iterable
+from html.parser import HTMLParser
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -28,6 +29,30 @@ SDIST_REQUIRED = (
     "backend/src/pir/migrations/versions/0007_intelligence_resolution.py",
     "frontend/pnpm-lock.yaml",
 )
+
+
+class AssetReferenceParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.paths: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        attributes = dict(attrs)
+        if tag == "script" and attributes.get("type") == "module":
+            self._add(attributes.get("src"))
+        link_rels = set((attributes.get("rel") or "").split())
+        if tag == "link" and link_rels.intersection({"stylesheet", "modulepreload"}):
+            self._add(attributes.get("href"))
+
+    def _add(self, value: str | None) -> None:
+        if value is not None and value.startswith("/assets/"):
+            self.paths.append(value.removeprefix("/"))
+
+
+def index_asset_paths(index_html: str) -> list[str]:
+    parser = AssetReferenceParser()
+    parser.feed(index_html)
+    return parser.paths
 
 
 def normalized_members(artifact: Path) -> list[str]:
@@ -76,6 +101,17 @@ def content_members_with_private_paths(artifact: Path) -> list[str]:
         ]
 
 
+def missing_wheel_assets(artifact: Path) -> list[str]:
+    with ZipFile(artifact) as archive:
+        members = {member.filename.rstrip("/") for member in archive.infolist()}
+        index_html = archive.read("pir/web/index.html").decode("utf-8")
+    return [
+        f"pir/web/{asset_path}"
+        for asset_path in index_asset_paths(index_html)
+        if f"pir/web/{asset_path}" not in members
+    ]
+
+
 def audit(artifacts: Iterable[Path]) -> list[str]:
     artifact_list = list(artifacts)
     wheels = [artifact for artifact in artifact_list if artifact.suffix == ".whl"]
@@ -96,6 +132,13 @@ def audit(artifacts: Iterable[Path]) -> list[str]:
         if missing is not None:
             errors.append(f"{kind} missing {missing}")
             continue
+        if kind == "wheel":
+            errors.extend(
+                f"wheel missing index-referenced asset {name}"
+                for name in missing_wheel_assets(artifact)
+            )
+            if errors:
+                continue
         errors.extend(
             f"{kind} contains forbidden content {name}"
             for name in content_members_with_private_paths(artifact)
