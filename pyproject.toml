@@ -52,7 +52,6 @@ include = [
   "/hatch_build.py",
   "/scripts",
 ]
-artifacts = ["/frontend/**"]
 exclude = [
   "/.codex/**",
   "/.worktrees/**",
