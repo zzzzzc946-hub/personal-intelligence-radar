@@ -102,6 +102,28 @@ pnpm --dir frontend playwright test
 
 核心仓库采用 Apache License 2.0。TrendRadar 以 GPL-3.0 独立 Sidecar 方式运行，不复制进核心源码。所有第三方组件和外部服务边界记录在 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
+## 安装与发行验证
+
+发行 wheel 可在干净的 Python 3.12 环境中安装：
+
+```bash
+python -m pip install personal_intelligence_radar-*.whl
+pir migrate --database-url sqlite:///./data/pir.db
+pir serve --host 127.0.0.1 --port 8765 --database-url sqlite:///./data/pir.db
+```
+
+`pir serve` 默认只监听 loopback。源码开发继续使用 `uv sync --all-groups`、前端
+`pnpm --dir frontend install --frozen-lockfile` 和本地验证命令。发行候选可用：
+
+```bash
+uv build
+uv run python scripts/audit_release_artifacts.py --dist-dir dist
+uv run python scripts/verify_clean_install.py --wheel dist/*.whl
+```
+
+这些命令只构建和验证本地产物，不创建 remote、不 push、不打 tag，也不上传 PyPI。
+任何公开操作都需要维护者另行确认正式 Git author identity 与 GitHub owner/repository。
+
 ## 安全边界
 
 - 默认只监听 `127.0.0.1`。

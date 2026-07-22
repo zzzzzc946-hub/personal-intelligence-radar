@@ -10,6 +10,11 @@ __pycache__/
 .ruff_cache/
 .mypy_cache/
 node_modules/
+frontend/dist/
+.pnpm-store/
+graphify-out/
+playwright-report/
+test-results/
 dist/
 build/
 coverage/
@@ -17,6 +22,8 @@ coverage/
 htmlcov/
 *.log
 data/
+*.db
+*.sqlite
 backups/
 output/
 .superpowers/

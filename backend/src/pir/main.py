@@ -1,8 +1,10 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from importlib.resources import files
 from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 
 from pir.api.routes.governance import router as governance_router
 from pir.api.routes.health import router as health_router
@@ -47,6 +49,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(platforms_router, prefix="/api/v1")
     app.include_router(setup_router, prefix="/api/v1")
     app.include_router(trends_router, prefix="/api/v1")
+    web_directory = files("pir.web")
+    index_path = Path(str(web_directory / "index.html"))
+    if index_path.is_file():
+        app.mount("/", StaticFiles(directory=str(web_directory), html=True), name="workbench")
     return app
 
 
