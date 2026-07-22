@@ -5,11 +5,53 @@ import tempfile
 import time
 import urllib.request
 import venv
+from dataclasses import dataclass
+from html.parser import HTMLParser
 from pathlib import Path
+
+
+@dataclass(frozen=True)
+class HttpResponse:
+    status: int
+    content_type: str
+    body: bytes
+
+
+class AssetReferenceParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.paths: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        attributes = dict(attrs)
+        if tag == "script" and attributes.get("type") == "module":
+            self._add(attributes.get("src"))
+        link_rels = set((attributes.get("rel") or "").split())
+        if tag == "link" and link_rels.intersection({"stylesheet", "modulepreload"}):
+            self._add(attributes.get("href"))
+
+    def _add(self, value: str | None) -> None:
+        if value is not None and value.startswith("/assets/"):
+            self.paths.append(value)
 
 
 def executable(root: Path, name: str) -> Path:
     return root / "bin" / name
+
+
+def index_asset_paths(index_html: str) -> list[str]:
+    parser = AssetReferenceParser()
+    parser.feed(index_html)
+    return parser.paths
+
+
+def fetch(url: str) -> HttpResponse:
+    with urllib.request.urlopen(url, timeout=5) as response:
+        return HttpResponse(
+            status=response.status,
+            content_type=response.headers.get_content_type(),
+            body=response.read(),
+        )
 
 
 def run(command: tuple[str, ...]) -> None:
@@ -34,6 +76,29 @@ def cleanup_process(process: subprocess.Popen[bytes]) -> None:
     except subprocess.TimeoutExpired:
         process.kill()
         process.wait()
+
+
+def verify_static_application(base_url: str, fetch_response: object = fetch) -> list[str]:
+    errors: list[str] = []
+    index = fetch_response(f"{base_url}/")
+    if index.status != 200:
+        return [f"index returned {index.status}"]
+    index_content_type = index.content_type.split(";", 1)[0]
+    if index_content_type != "text/html":
+        errors.append(f"index returned {index.content_type}")
+
+    index_html = index.body.decode("utf-8")
+    for path in index_asset_paths(index_html):
+        asset = fetch_response(f"{base_url}{path}")
+        expected_type = "text/css" if path.endswith(".css") else "text/javascript"
+        allowed_types = {expected_type}
+        if path.endswith(".js"):
+            allowed_types.add("application/javascript")
+        if asset.status != 200:
+            errors.append(f"asset {path} returned {asset.status}")
+        elif asset.content_type.split(";", 1)[0] not in allowed_types:
+            errors.append(f"asset {path} returned {asset.content_type}")
+    return errors
 
 
 def verify(wheel: Path) -> None:
@@ -66,8 +131,9 @@ def verify(wheel: Path) -> None:
         try:
             if wait_for_response(f"http://127.0.0.1:{port}/api/v1/health") != 200:
                 raise RuntimeError("health check failed")
-            if wait_for_response(f"http://127.0.0.1:{port}/") != 200:
-                raise RuntimeError("static application check failed")
+            static_errors = verify_static_application(f"http://127.0.0.1:{port}")
+            if static_errors:
+                raise RuntimeError("\n".join(static_errors))
         finally:
             cleanup_process(process)
 
@@ -86,7 +152,7 @@ def main() -> int:
     except (OSError, RuntimeError, subprocess.CalledProcessError):
         print("clean-install verification failed", file=__import__("sys").stderr)
         return 1
-    print("clean-install verification passed: migration, health, static")
+    print("clean-install verification passed: migration, health, static assets")
     return 0
 
 

@@ -25,6 +25,26 @@ def write_valid_wheel(path: Path) -> None:
         archive.writestr("pir/web/index.html", "")
 
 
+def write_wheel_with_vite_index(path: Path, assets: dict[str, str] | None = None) -> None:
+    with ZipFile(path, "w") as archive:
+        archive.writestr("pir/migrations/versions/0007_intelligence_resolution.py", "")
+        archive.writestr(
+            "pir/web/index.html",
+            """<!doctype html>
+<html>
+  <head>
+    <link rel="modulepreload" crossorigin href="/assets/chunk-Xr2d9mKq.js">
+    <script type="module" crossorigin src="/assets/index-BHh7x3mA.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-CvQ7z9kL.css">
+  </head>
+  <body><div id="root"></div></body>
+</html>
+""",
+        )
+        for name, content in (assets or {}).items():
+            archive.writestr(f"pir/web/{name}", content)
+
+
 def write_valid_sdist(path: Path, extra: dict[str, str] | None = None) -> None:
     with tarfile.open(path, "w:gz") as archive:
         for name in (
@@ -49,6 +69,18 @@ def test_audit_requires_migrations_and_web_index(tmp_path: Path) -> None:
 
     assert load_audit()([wheel, source]) == [
         "wheel missing pir/migrations/versions/0007_intelligence_resolution.py"
+    ]
+
+
+def test_audit_requires_index_referenced_vite_assets_in_wheel(tmp_path: Path) -> None:
+    wheel = tmp_path / "pir-0.1.0-py3-none-any.whl"
+    source = tmp_path / "pir-0.1.0.tar.gz"
+    write_wheel_with_vite_index(wheel, {"assets/index-BHh7x3mA.js": "console.log('ok')"})
+    write_valid_sdist(source)
+
+    assert load_audit()([wheel, source]) == [
+        "wheel missing index-referenced asset pir/web/assets/chunk-Xr2d9mKq.js",
+        "wheel missing index-referenced asset pir/web/assets/index-CvQ7z9kL.css",
     ]
 
 
