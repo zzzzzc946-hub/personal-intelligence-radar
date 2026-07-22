@@ -129,7 +129,7 @@ export function OnboardingPage({ partialWorkspace }: { partialWorkspace?: SetupW
           <div className="setup-stage-copy">
             <BookOpen aria-hidden="true" size={22} />
             <div><p className="eyebrow">STEP 2</p><h2 ref={stageHeading} tabIndex={-1}>连接你的知识</h2><p>留空会创建一份本地档案；已有 Markdown 始终只读。</p></div>
-            <label>Markdown 文件或目录（可选）<input value={knowledgePath} onChange={(event) => setKnowledgePath(event.target.value)} placeholder="/Users/you/Documents/notes" /></label>
+            <label>Markdown 文件或目录（可选）<input value={knowledgePath} onChange={(event) => setKnowledgePath(event.target.value)} placeholder="~/Documents/notes" /></label>
             <p className="setup-note">PIR 不会移动、重命名或修改你的 Markdown 文件。</p>
           </div>
         )}

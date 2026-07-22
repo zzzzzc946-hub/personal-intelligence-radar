@@ -45,7 +45,7 @@ it("submits the four-step setup and saves generated identities", async () => {
   await userEvent.type(screen.getByLabelText("关注领域（可选）"), "内容科技");
   await userEvent.click(screen.getByRole("button", { name: "下一步：知识" }));
   expect(screen.getByRole("heading", { name: "连接你的知识" })).toHaveFocus();
-  await userEvent.type(screen.getByLabelText("Markdown 文件或目录（可选）"), "/Users/me/notes");
+  await userEvent.type(screen.getByLabelText("Markdown 文件或目录（可选）"), "~/Documents/notes");
   await userEvent.click(screen.getByRole("button", { name: "下一步：免费来源" }));
   await userEvent.click(await screen.findByRole("checkbox", { name: /BBC World/ }));
   await userEvent.type(screen.getByLabelText("自定义 RSS（可选）"), "https://example.test/custom.xml");
@@ -59,7 +59,7 @@ it("submits the four-step setup and saves generated identities", async () => {
   expect(bodies[0]).toMatchObject({
     workspace_name: "我的内容雷达",
     industry: "内容科技",
-    knowledge_path: "/Users/me/notes",
+    knowledge_path: "~/Documents/notes",
     rss_catalog_keys: ["world"],
     custom_rss_urls: ["https://example.test/custom.xml"],
   });

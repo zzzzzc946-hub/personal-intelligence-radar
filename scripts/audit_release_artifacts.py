@@ -14,6 +14,8 @@ FORBIDDEN_PARTS = {
     "test-results",
 }
 FORBIDDEN_NAMES = {".env", "coverage", ".coverage", "htmlcov"}
+PRIVATE_PATH_PREFIX = "/" + "Users/"
+PRIVATE_PATH_PREFIX_BYTES = b"/" + b"Users/"
 WHEEL_REQUIRED = (
     "pir/migrations/versions/0007_intelligence_resolution.py",
     "pir/web/index.html",
@@ -48,13 +50,41 @@ def forbidden_member(name: str) -> bool:
         or any(part.startswith(".env.") for part in parts)
         or any(part.endswith(".db") for part in parts)
         or name.endswith(".sqlite")
-        or name.startswith("/Users/")
+        or name.startswith(PRIVATE_PATH_PREFIX)
     )
 
 
+def content_members_with_private_paths(artifact: Path) -> list[str]:
+    if artifact.suffix == ".whl":
+        with ZipFile(artifact) as archive:
+            return [
+                member.filename.rstrip("/")
+                for member in archive.infolist()
+                if not member.is_dir() and PRIVATE_PATH_PREFIX_BYTES in archive.read(member)
+            ]
+
+    with tarfile.open(artifact) as archive:
+        members = [member for member in archive.getmembers() if member.isfile()]
+        names = [member.name.rstrip("/") for member in members]
+        prefix = names[0].split("/", 1)[0] if names and "/" in names[0] else ""
+        if prefix.startswith("."):
+            prefix = ""
+        return [
+            member.name.rstrip("/").removeprefix(f"{prefix}/")
+            for member in members
+            if PRIVATE_PATH_PREFIX_BYTES in (archive.extractfile(member) or b"").read()
+        ]
+
+
 def audit(artifacts: Iterable[Path]) -> list[str]:
+    artifact_list = list(artifacts)
+    wheels = [artifact for artifact in artifact_list if artifact.suffix == ".whl"]
+    sources = [artifact for artifact in artifact_list if artifact.name.endswith(".tar.gz")]
+    if len(wheels) != 1 or len(sources) != 1:
+        return ["release artifacts require exactly 1 wheel and 1 sdist"]
+
     errors: list[str] = []
-    for artifact in sorted(artifacts):
+    for artifact in sorted(artifact_list):
         kind = "wheel" if artifact.suffix == ".whl" else "sdist"
         members = normalized_members(artifact)
         forbidden = [name for name in members if forbidden_member(name)]
@@ -66,6 +96,10 @@ def audit(artifacts: Iterable[Path]) -> list[str]:
         if missing is not None:
             errors.append(f"{kind} missing {missing}")
             continue
+        errors.extend(
+            f"{kind} contains forbidden content {name}"
+            for name in content_members_with_private_paths(artifact)
+        )
     return errors
 
 

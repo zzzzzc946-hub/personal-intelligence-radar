@@ -27,6 +27,15 @@ def wait_for_response(url: str) -> int:
     raise RuntimeError("loopback service did not become ready")
 
 
+def cleanup_process(process: subprocess.Popen[bytes]) -> None:
+    process.terminate()
+    try:
+        process.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait()
+
+
 def verify(wheel: Path) -> None:
     with tempfile.TemporaryDirectory(prefix="pir-clean-install-") as directory:
         root = Path(directory)
@@ -60,8 +69,7 @@ def verify(wheel: Path) -> None:
             if wait_for_response(f"http://127.0.0.1:{port}/") != 200:
                 raise RuntimeError("static application check failed")
         finally:
-            process.terminate()
-            process.wait(timeout=5)
+            cleanup_process(process)
 
 
 def main() -> int:
