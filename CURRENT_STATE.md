@@ -4,7 +4,7 @@ Last updated: 2026-07-22
 
 ## Status
 
-`Phase 0 local release candidate accepted; reviewed GitHub publication is next`
+`Phase 0 public repository pushed; CI green; reviewed GitHub Release is next`
 
 A runnable local backend and Web workbench baseline now exists. No external
 paid calls, purchases, cloud resources, or API credits have been created by
@@ -73,8 +73,17 @@ this project.
   plus Ruff, format, mypy, OpenAPI drift, Vite build, artifact audit, clean-install,
   and temporary-database Alembic drift success. Post-merge verification returned
   backend `327 passed`, frontend `75 passed`, and mypy success for 95 source files.
-  No remote, push, tag, PyPI upload, credential read, paid call, or cloud resource
-  was created.
+  At the Workstream 11 merge point, no remote, push, tag, PyPI upload, credential
+  read, paid call, or cloud resource had been created.
+- Public repository `zzzzzc946-hub/personal-intelligence-radar` is now created and
+  public. Accepted `main` is pushed at merge commit `7096919`
+  (`70969197bca2959ecad1f7ef60575e5eee5079d4`). The first two CI runs exposed
+  and then isolated a timezone-dependent frontend fixture and a broad sdist
+  artifact glob; both fixes were reviewed and merged. CI run `29916607662` is
+  green: backend tests, Ruff, format, mypy, frontend tests/lint/typecheck/build,
+  OpenAPI drift, `uv build`, release artifact audit, and source-free clean install
+  all passed. No tag, GitHub Release, PyPI upload, credential read, paid call, or
+  cloud resource has been created.
 
 ## Active Workstream Evidence
 

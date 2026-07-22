@@ -4,12 +4,10 @@ Last updated: 2026-07-22
 
 ## Immediate Gate
 
-1. Confirm the GitHub repository owner/name and explicit permission to create or
-   connect the remote, then perform the first reviewed push from accepted `main`.
-2. Confirm the first GitHub Actions run passes, inspect the public repository for
-   accidental private paths or generated artifacts, and publish the reviewed
-   sdist/wheel only through an explicitly approved GitHub Release; do not upload
-   to PyPI without a separate decision.
+1. Review the public repository and green CI run at
+   `zzzzzc946-hub/personal-intelligence-radar` / `7096919`.
+2. Explicitly approve a GitHub Release with the reviewed sdist/wheel; do not
+   upload to PyPI without a separate decision.
 3. Replace the public README acceptance source with one small, meaningful,
    non-sensitive user knowledge source for V0.1 configuration acceptance.
 4. Decide whether V0.1 formally accepts direct NewsNow/RSS without a real
