@@ -1,19 +1,18 @@
 # Next Steps
 
-Last updated: 2026-07-22
+Last updated: 2026-07-23
 
 ## Immediate Gate
 
-1. Complete one meaningful, non-sensitive real Markdown source acceptance run
-   against the published V0.1 workflow.
-2. Keep GitHub Release `v0.1.0` as the public install source; do not upload to
+1. Keep GitHub Release `v0.1.1` as the public install source; do not upload to
    PyPI without a separate decision.
-3. Replace the public README acceptance source with one small, meaningful,
-   non-sensitive user knowledge source for V0.1 configuration acceptance.
-4. Decide whether V0.1 formally accepts direct NewsNow/RSS without a real
+2. Decide whether V0.1 formally accepts direct NewsNow/RSS without a real
    TrendRadar container run, or approve a container runtime for Sidecar validation.
-5. Keep TikHub and QVeris live calls disabled until credentials, pricing, and
+3. Keep TikHub and QVeris live calls disabled until credentials, pricing, and
    an explicit spend cap are separately approved.
+4. Prioritize product fixes for Markdown-only bootstrap without RSS,
+   profile-heading discovery/empty-state guidance, and the non-blocking
+   packaged-workbench favicon 404.
 
 ## Phase 0 Execution Order
 

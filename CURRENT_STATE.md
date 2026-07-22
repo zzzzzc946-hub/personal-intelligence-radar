@@ -1,10 +1,10 @@
 # Current State
 
-Last updated: 2026-07-22
+Last updated: 2026-07-23
 
 ## Status
 
-`Phase 0 v0.1.0 public GitHub Release published; real daily-use acceptance is next`
+`Phase 0 v0.1.1 public hotfix published; packaged Markdown acceptance completed`
 
 A runnable local backend and Web workbench baseline now exists. No external
 paid calls, purchases, cloud resources, or API credits have been created by
@@ -89,6 +89,27 @@ this project.
   the audited wheel, sdist, and `SHA256SUMS`; its source and assets remain
   GitHub-only, with no PyPI upload. The release verification confirmed the tag
   target, public non-draft/non-prerelease visibility, and matching asset digests.
+- Published public hotfix `v0.1.1` from annotated tag `v0.1.1` at
+  `d804cfb3b7716e55a9c8bb0cb06d7c38de2c92e7`. It recursively packages all
+  Vite index-referenced JavaScript, CSS, and modulepreload assets, and adds
+  archive plus source-free HTTP/MIME checks so a static JSON fallback cannot
+  pass release verification. The installed wheel passed loopback browser
+  rendering with React and static assets returning HTTP 200. Release `v0.1.0`
+  remains available for audit history but is visibly marked as superseded by
+  `v0.1.1`; neither release is uploaded to PyPI.
+- Accepted the public `v0.1.1` wheel against the read-only
+  `docs/product-charter.md` without changing its SHA-256. A source-free
+  temporary installation migrated a fresh SQLite database to
+  `0007_intelligence_resolution`, indexed one document, and reported an
+  unchanged second sync. SQLite recorded nine knowledge chunks and nine FTS
+  rows, with expected lexical hits. The packaged React workbench rendered on
+  loopback with JavaScript and CSS assets returning HTTP 200 and correct MIME
+  types. Browser traffic remained loopback-only; ToolCall, CostLedger,
+  RawPayload, trend/platform observations, sources, and public events all
+  remained zero. Known product gaps are: Markdown-only bootstrap still returns
+  HTTP 422 without an RSS configuration; documents without recognized profile
+  headings yield empty profile-field arrays; and `/favicon.ico` returns a
+  non-blocking 404.
 
 ## Active Workstream Evidence
 
