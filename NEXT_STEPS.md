@@ -1,20 +1,21 @@
 # Next Steps
 
-Last updated: 2026-07-21
+Last updated: 2026-07-22
 
 ## Immediate Gate
 
-1. Execute Workstream `11` for package contents, CI, installation verification,
-   release artifacts, and public repository hygiene; exclude local Graphify,
-   worktree, database, screenshot, and Codex state.
-2. Confirm the public Git author name/email and GitHub repository owner/name,
-   then create the remote and perform the first reviewed push.
+1. Confirm the GitHub repository owner/name and explicit permission to create or
+   connect the remote, then perform the first reviewed push from accepted `main`.
+2. Confirm the first GitHub Actions run passes, inspect the public repository for
+   accidental private paths or generated artifacts, and publish the reviewed
+   sdist/wheel only through an explicitly approved GitHub Release; do not upload
+   to PyPI without a separate decision.
 3. Replace the public README acceptance source with one small, meaningful,
    non-sensitive user knowledge source for V0.1 configuration acceptance.
-4. Keep TikHub and QVeris live calls disabled until credentials, pricing, and
+4. Decide whether V0.1 formally accepts direct NewsNow/RSS without a real
+   TrendRadar container run, or approve a container runtime for Sidecar validation.
+5. Keep TikHub and QVeris live calls disabled until credentials, pricing, and
    an explicit spend cap are separately approved.
-5. Install/approve a container runtime before real TrendRadar Sidecar
-   validation, or explicitly accept the direct NewsNow/RSS path for V0.1.
 
 ## Phase 0 Execution Order
 
@@ -32,8 +33,8 @@ Last updated: 2026-07-21
 ## User Inputs Needed Before Live Validation
 
 - GitHub repository owner/name and permission to create or connect the remote.
-- Public Git author name and email before the first GitHub push.
-- GitHub repository owner/name before creating the remote or opening a pull request.
+- Public Git author name and email before the first GitHub push (configured locally;
+  reconfirm only if the public identity changes).
 - Permission to install Docker Desktop or an alternative Docker runtime.
 - TikHub account with verified email and a locally configured `TIKHUB_API_KEY`.
 - QVeris account and locally configured `QVERIS_API_KEY`.

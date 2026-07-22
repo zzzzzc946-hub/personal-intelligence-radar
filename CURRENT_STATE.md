@@ -1,10 +1,10 @@
 # Current State
 
-Last updated: 2026-07-21
+Last updated: 2026-07-22
 
 ## Status
 
-`Phase 0 local first-run and real free-feed loop accepted; public release preparation is next`
+`Phase 0 local release candidate accepted; reviewed GitHub publication is next`
 
 A runnable local backend and Web workbench baseline now exists. No external
 paid calls, purchases, cloud resources, or API credits have been created by
@@ -60,6 +60,21 @@ this project.
   backend `315 passed`, frontend `75 passed`, and Playwright `18 passed` across
   1440x900, 1024x768, and 390x844. The controller independently reran the 45
   free-feed, scheduler, API, and OpenAPI tests successfully.
+- Completed and merged Workstream `11` release readiness. The installed wheel
+  now contains the backend, fixed Alembic migration chain, CLI, and compiled
+  local workbench; the sdist/wheel audit rejects missing, duplicate, private-path,
+  database, Codex, worktree, Graphify, browser-report, and generated dependency
+  content. A source-free temporary installation upgraded a fresh SQLite database,
+  served loopback health, and returned the packaged static application.
+- Workstream `11` final feature HEAD is
+  `78a862ee8120828cdbcbae142864cb784c720fe1`; local merge commit is `5132866`.
+  Pre-merge controller verification returned backend `327 passed`, frontend
+  `75 passed`, Playwright `18 passed` across 1440x900, 1024x768, and 390x844,
+  plus Ruff, format, mypy, OpenAPI drift, Vite build, artifact audit, clean-install,
+  and temporary-database Alembic drift success. Post-merge verification returned
+  backend `327 passed`, frontend `75 passed`, and mypy success for 95 source files.
+  No remote, push, tag, PyPI upload, credential read, paid call, or cloud resource
+  was created.
 
 ## Active Workstream Evidence
 
