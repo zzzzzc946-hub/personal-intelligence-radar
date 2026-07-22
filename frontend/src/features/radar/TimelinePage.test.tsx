@@ -44,7 +44,7 @@ describe("Full Timeline", () => {
         provenance_count: 3,
         conflict_count: 1,
         feedback_state: ["saved", "dismissed", "not_relevant"],
-        last_seen_at: "2026-07-20T10:42:00Z",
+        last_seen_at: new Date(2026, 6, 20, 18, 42).toISOString(),
       },
     ]), { status: 200, headers: { "content-type": "application/json" } }));
 
