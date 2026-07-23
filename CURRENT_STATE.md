@@ -110,6 +110,19 @@ this project.
   HTTP 422 without an RSS configuration; documents without recognized profile
   headings yield empty profile-field arrays; and `/favicon.ico` returns a
   non-blocking 404.
+- Workstream `12` branch `codex/workstream-12-offline-polish` addresses the
+  three known daily-use gaps without changing Provider gates: a confirmed
+  Markdown workspace is now ready with zero RSS sources; Profile extraction
+  accepts exact Chinese aliases for the five supported headings and the
+  workbench explains an empty draft instead of guessing; and the packaged
+  workbench references and serves `/favicon.svg`. Branch verification returned
+  backend `59 passed`, frontend `76 passed`, Ruff, mypy, lint, typecheck, Vite
+  build, and release artifact audit success. The local source-free installer
+  could not complete because the restricted environment could not resolve PyPI
+  while installing wheel dependencies; this occurred before migration or
+  loopback startup. Separately, the unpacked wheel imported from its own path
+  and served index plus favicon with HTTP 200 and `image/svg+xml`. Controller
+  merge and CI are still required before calling this a public release.
 
 ## Active Workstream Evidence
 
