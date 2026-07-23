@@ -48,6 +48,31 @@ it("confirms only a draft created in this session for the current workspace", as
   expect(screen.getByRole("button", { name: "确认新建 Profile" })).toBeDisabled();
 });
 
+it("shows heading guidance for an empty profile draft", async () => {
+  localStorage.setItem(WORKBENCH_SETTINGS_KEY, JSON.stringify({ workspaceId, profileDraftId: existingDraftId, knowledgeSourceId: sourceId }));
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+    const request = input as Request;
+    if (request.method === "GET") return json({ source_id: sourceId, workspace_id: workspaceId, root_path: "/knowledge", source_kind: "markdown_directory", enabled: true, documents: [] });
+    return json({
+      id: createdDraftId,
+      workspace_id: workspaceId,
+      source_hash: "hash",
+      profile_json: { industry: [], audience: [], goals: [], keywords: [], exclusions: [] },
+      status: "draft",
+      created_at: "2026-07-20T01:00:00Z",
+      confirmed_at: null,
+    });
+  });
+
+  renderWorkbench(<KnowledgePage />);
+  await waitFor(() => expect(screen.getByRole("button", { name: "创建 Profile Draft" })).toBeEnabled());
+  await userEvent.click(screen.getByRole("button", { name: "创建 Profile Draft" }));
+
+  expect(await screen.findByText(/未识别到可用的 Profile 标题/)).toBeVisible();
+  expect(screen.getByText(/industry \/ 行业/)).toBeVisible();
+  expect(screen.getByText(/keywords \/ 关键词/)).toBeVisible();
+});
+
 it("blocks writes when the source belongs to another workspace", async () => {
   localStorage.setItem(WORKBENCH_SETTINGS_KEY, JSON.stringify({ workspaceId, profileDraftId: existingDraftId, knowledgeSourceId: sourceId }));
   const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(json({ source_id: sourceId, workspace_id: "00000000-0000-4000-8000-000000000099", root_path: "/other", source_kind: "markdown_directory", enabled: true, documents: [] }));

@@ -107,3 +107,39 @@ def test_setup_state_projects_ready_workspace_without_private_configuration() ->
     assert workspace.platform_sources[0].name == "youtube"
     assert "private-token" not in repr(state)
     assert "must-not-leak" not in repr(state)
+
+
+def test_setup_state_marks_confirmed_markdown_workspace_ready_without_rss() -> None:
+    workspace_id = uuid.UUID("00000000-0000-4000-8000-000000000911")
+    knowledge_id = uuid.UUID("00000000-0000-4000-8000-000000000912")
+    profile_id = uuid.UUID("00000000-0000-4000-8000-000000000913")
+    with _session() as session:
+        session.add(WorkspaceModel(id=workspace_id, name="离线雷达", industry=None))
+        session.add(
+            KnowledgeSourceModel(
+                id=knowledge_id,
+                workspace_id=workspace_id,
+                root_path="/knowledge/profile.md",
+                source_kind="markdown_file",
+            )
+        )
+        session.add(
+            ProfileDraftModel(
+                id=profile_id,
+                workspace_id=workspace_id,
+                source_hash="b" * 64,
+                profile_json={"source_ids": [str(knowledge_id)]},
+                status="confirmed",
+                confirmed_at=datetime(2026, 7, 23, 8, 0, tzinfo=UTC),
+            )
+        )
+        session.commit()
+
+        state = load_setup_state(session, api_version="0.1.1")
+
+    assert state.ready is True
+    workspace = state.workspaces[0]
+    assert workspace.ready is True
+    assert workspace.needs_profile is False
+    assert workspace.needs_sources is False
+    assert workspace.rss_sources == ()

@@ -41,11 +41,11 @@ class AssetReferenceParser(HTMLParser):
         if tag == "script" and attributes.get("type") == "module":
             self._add(attributes.get("src"))
         link_rels = set((attributes.get("rel") or "").split())
-        if tag == "link" and link_rels.intersection({"stylesheet", "modulepreload"}):
+        if tag == "link" and link_rels.intersection({"stylesheet", "modulepreload", "icon"}):
             self._add(attributes.get("href"))
 
     def _add(self, value: str | None) -> None:
-        if value is not None and value.startswith("/assets/"):
+        if value is not None and value.startswith("/") and not value.startswith("//"):
             self.paths.append(value.removeprefix("/"))
 
 

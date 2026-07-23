@@ -27,11 +27,11 @@ class AssetReferenceParser(HTMLParser):
         if tag == "script" and attributes.get("type") == "module":
             self._add(attributes.get("src"))
         link_rels = set((attributes.get("rel") or "").split())
-        if tag == "link" and link_rels.intersection({"stylesheet", "modulepreload"}):
+        if tag == "link" and link_rels.intersection({"stylesheet", "modulepreload", "icon"}):
             self._add(attributes.get("href"))
 
     def _add(self, value: str | None) -> None:
-        if value is not None and value.startswith("/assets/"):
+        if value is not None and value.startswith("/") and not value.startswith("//"):
             self.paths.append(value)
 
 
@@ -90,7 +90,12 @@ def verify_static_application(base_url: str, fetch_response: object = fetch) -> 
     index_html = index.body.decode("utf-8")
     for path in index_asset_paths(index_html):
         asset = fetch_response(f"{base_url}{path}")
-        expected_type = "text/css" if path.endswith(".css") else "text/javascript"
+        if path.endswith(".css"):
+            expected_type = "text/css"
+        elif path.endswith(".svg"):
+            expected_type = "image/svg+xml"
+        else:
+            expected_type = "text/javascript"
         allowed_types = {expected_type}
         if path.endswith(".js"):
             allowed_types.add("application/javascript")

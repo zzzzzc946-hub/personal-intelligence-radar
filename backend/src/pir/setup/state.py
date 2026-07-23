@@ -142,7 +142,8 @@ def load_setup_state(session: Session, api_version: str) -> SetupState:
             _platform_summary(source) for source in _group_sources(platform_sources, workspace.id)
         )
         needs_profile = confirmed_profile is None
-        needs_sources = not workspace_rss
+        needs_sources = False
+        has_enabled_knowledge = any(source.enabled for source in workspace_knowledge)
         workspace_states.append(
             WorkspaceSetupState(
                 id=workspace.id,
@@ -152,7 +153,7 @@ def load_setup_state(session: Session, api_version: str) -> SetupState:
                 knowledge_sources=workspace_knowledge,
                 rss_sources=workspace_rss,
                 platform_sources=workspace_platforms,
-                ready=not needs_profile and not needs_sources,
+                ready=not needs_profile and has_enabled_knowledge,
                 needs_profile=needs_profile,
                 needs_sources=needs_sources,
             )

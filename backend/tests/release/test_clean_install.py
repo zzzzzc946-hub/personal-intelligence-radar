@@ -72,9 +72,16 @@ def test_static_application_verification_rejects_json_asset_fallback() -> None:
                 status=200,
                 content_type="text/html; charset=utf-8",
                 body=(
+                    b'<link rel="icon" type="image/svg+xml" href="/favicon.svg">'
                     b'<link rel="modulepreload" href="/assets/chunk.js">'
                     b'<script type="module" src="/assets/app.js"></script>'
                 ),
+            )
+        if url == "http://127.0.0.1:8910/favicon.svg":
+            return SimpleNamespace(
+                status=200,
+                content_type="image/svg+xml",
+                body=b"<svg></svg>",
             )
         if url == "http://127.0.0.1:8910/assets/chunk.js":
             return SimpleNamespace(
@@ -89,6 +96,7 @@ def test_static_application_verification_rejects_json_asset_fallback() -> None:
     ]
     assert seen_urls == [
         "http://127.0.0.1:8910/",
+        "http://127.0.0.1:8910/favicon.svg",
         "http://127.0.0.1:8910/assets/chunk.js",
         "http://127.0.0.1:8910/assets/app.js",
     ]

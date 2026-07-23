@@ -84,6 +84,22 @@ def test_audit_requires_index_referenced_vite_assets_in_wheel(tmp_path: Path) ->
     ]
 
 
+def test_audit_requires_index_referenced_favicon_in_wheel(tmp_path: Path) -> None:
+    wheel = tmp_path / "pir-0.1.1-py3-none-any.whl"
+    source = tmp_path / "pir-0.1.1.tar.gz"
+    with ZipFile(wheel, "w") as archive:
+        archive.writestr("pir/migrations/versions/0007_intelligence_resolution.py", "")
+        archive.writestr(
+            "pir/web/index.html",
+            '<link rel="icon" type="image/svg+xml" href="/favicon.svg">',
+        )
+    write_valid_sdist(source)
+
+    assert load_audit()([wheel, source]) == [
+        "wheel missing index-referenced asset pir/web/favicon.svg"
+    ]
+
+
 def test_audit_requires_exactly_one_wheel_and_sdist(tmp_path: Path) -> None:
     wheel = tmp_path / "pir-0.1.1-py3-none-any.whl"
     source = tmp_path / "pir-0.1.1.tar.gz"
