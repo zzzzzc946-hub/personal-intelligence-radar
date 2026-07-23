@@ -10,9 +10,9 @@ Last updated: 2026-07-23
    TrendRadar container run, or approve a container runtime for Sidecar validation.
 3. Keep TikHub and QVeris live calls disabled until credentials, pricing, and
    an explicit spend cap are separately approved.
-4. Controller-review and merge Workstream `12` offline bootstrap, Profile
-   guidance, and favicon branch; CI must rerun the source-free clean-install
-   gate before any new public release claim.
+4. Treat Workstream `12` offline bootstrap, Profile guidance, and favicon
+   changes as integrated and CI-verified; do not create a new public release
+   without a separate release decision.
 
 ## Phase 0 Execution Order
 
